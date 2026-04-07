@@ -1,0 +1,18 @@
+[package]
+name = "tiamat"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Layer 1b: Chaotic substrate - generative exploration for Dup Shimati"
+
+[dependencies]
+nammu = { path = "../nammu" }
+apsu = { path = "../apsu" }
+thiserror = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

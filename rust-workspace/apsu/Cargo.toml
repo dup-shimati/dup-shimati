@@ -1,0 +1,38 @@
+[package]
+name = "apsu"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Layer 1a: Ordered substrate - WAL, decree chain, snapshots for Dup Shimati"
+
+[lib]
+name = "apsu"
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[dependencies]
+nammu = { path = "../nammu" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rmp-serde = { workspace = true }
+memmap2 = { workspace = true }
+crc32fast = { workspace = true }
+thiserror = { workspace = true }
+libc = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+criterion = { workspace = true }
+tempfile = "3.15"
+# Integration test deps (cross-crate pipeline test)
+igi-gal = { path = "../igi-gal" }
+mingling = { path = "../mingling" }
+authority = { path = "../authority" }
+bal = { path = "../bal" }
+nam-shub = { path = "../nam-shub" }
+emesh-compiler = { path = "../../emesh/compiler" }
+
+[[bench]]
+name = "wal_bench"
+harness = false

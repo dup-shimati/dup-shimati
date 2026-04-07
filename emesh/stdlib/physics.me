@@ -1,0 +1,373 @@
+// =================================================================
+// physics.me - Dimensional Physics Domain
+// Emesh Standard Library - Core ME Catalog
+//
+// Based on the structure of the 96 ME bestowed by Enki upon Inanna
+// in "Inanna and Enki: The Transfer of the Arts of Civilization"
+// (ETCSL 1.3.1), organized into 15 groups.
+//
+// Specification version: 1.0
+// Domain: Dimensional physics and compactification geometry
+// =================================================================
+
+domain physics {
+
+  // ---------------------------------------------------------------
+  // GROUP 1: FUNDAMENTAL STRUCTURE (nam-en - high priesthood)
+  // The most fundamental parameters: what kind of universe is this?
+  // ---------------------------------------------------------------
+
+  me spatial_dimensions {
+    type: integer
+    range: [1, 26]
+    default: 3
+    description: "Number of large spatial dimensions"
+  }
+
+  me temporal_dimensions {
+    type: integer
+    range: [0, 3]
+    default: 1
+    description: "Number of temporal dimensions"
+  }
+
+  me compact_dimensions {
+    type: integer
+    range: [0, 22]
+    default: 7
+    depends_on: [spatial_dimensions]
+    constraint: self + spatial_dimensions <= 26
+    description: "Number of compactified dimensions"
+  }
+
+  me total_dimensions {
+    type: integer
+    depends_on: [spatial_dimensions, temporal_dimensions, compact_dimensions]
+    effect: |
+      self = spatial_dimensions + temporal_dimensions + compact_dimensions
+    |
+    description: "Total spacetime dimensionality"
+  }
+
+  me compact_radius_meters {
+    type: float64
+    range: (0.0, 1.0e-3]
+    default: 1.616e-35
+    description: "Compactification radius in meters (Planck length default)"
+  }
+
+  me compact_topology {
+    type: enum {
+      calabi_yau_3,
+      g2_holonomy,
+      spin7,
+      toroidal,
+      orbifold,
+      custom
+    }
+    default: g2_holonomy
+    depends_on: [compact_dimensions]
+    description: "Topology of compactified dimensions"
+  }
+
+  // ---------------------------------------------------------------
+  // GROUP 2: FORCE LAWS (nam-gal - greatness/kingship)
+  // How forces behave in this dimensional configuration
+  // ---------------------------------------------------------------
+
+  me gravity_coupling {
+    type: float64
+    range: (0.0, 1.0]
+    default: 5.9e-39
+    description: "Gravitational coupling constant (dimensionless)"
+  }
+
+  me em_coupling {
+    type: float64
+    range: (0.0, 1.0]
+    default: 7.297e-3
+    description: "Electromagnetic fine structure constant"
+  }
+
+  me strong_coupling {
+    type: float64
+    range: (0.0, 2.0]
+    default: 0.118
+    description: "Strong force coupling at Z mass scale"
+  }
+
+  me weak_coupling {
+    type: float64
+    range: (0.0, 1.0]
+    default: 1.166e-5
+    description: "Weak force Fermi constant (GeV^-2)"
+  }
+
+  computed me force_law_exponent {
+    type: float64
+    depends_on: [spatial_dimensions]
+    effect: |
+      // Gauss's law: force falls as r^(-(d-1)) in d spatial dims
+      self = (spatial_dimensions - 1) as float64
+    |
+    fidelity: EXACT
+    description: "Gravitational force radial exponent"
+  }
+
+  // ---------------------------------------------------------------
+  // GROUP 3: STABILITY (nam-shub - incantation/spell)
+  // Whether structures can form and persist
+  // ---------------------------------------------------------------
+
+  computed me orbital_stability {
+    type: boolean
+    depends_on: [spatial_dimensions, force_law_exponent]
+    effect: |
+      // Bertrand's theorem generalized:
+      // Stable closed orbits exist iff force is r^(-2) or r^(+1)
+      // For gravity in d dims: exponent = d-1
+      // Stable iff d <= 3 for inverse-(d-1) laws
+      self = spatial_dimensions <= 3
+    |
+    fidelity: EXACT
+    description: "Whether stable closed orbits can exist"
+  }
+
+  computed me atomic_binding {
+    type: boolean
+    depends_on: [spatial_dimensions]
+    effect: |
+      // Hydrogen atom has bound states iff d <= 3
+      // (Ehrenfest 1917, generalized Schrodinger)
+      self = spatial_dimensions <= 3
+    |
+    fidelity: EXACT
+    description: "Whether atoms have bound electron states"
+  }
+
+  computed me stellar_formation {
+    type: boolean
+    depends_on: [spatial_dimensions, gravity_coupling]
+    effect: |
+      // Stars require gravitational collapse balanced by
+      // radiation pressure. Stable equilibrium requires d <= 3.
+      self = spatial_dimensions <= 3 && gravity_coupling > 0.0
+    |
+    fidelity: EXACT
+    description: "Whether stars can form and persist"
+  }
+
+  computed me molecular_chemistry {
+    type: boolean
+    depends_on: [atomic_binding, em_coupling]
+    effect: |
+      self = atomic_binding && em_coupling > 1.0e-5
+    |
+    fidelity: EXACT
+    description: "Whether stable molecules can form"
+  }
+
+  // ---------------------------------------------------------------
+  // GROUP 4: THERMODYNAMICS (nam-nir - authority/trust)
+  // Energy costs and thermal behavior
+  // ---------------------------------------------------------------
+
+  computed me thermodynamic_cost {
+    type: float64
+    depends_on: [spatial_dimensions, compact_dimensions]
+    effect: |
+      // Equipartition: kT/2 per degree of freedom
+      // Ratio vs 3+7 baseline (M-theory standard)
+      let total = (spatial_dimensions + compact_dimensions) as float64
+      self = total / 10.0
+    |
+    fidelity: EXACT
+    description: "Energy cost multiplier relative to 3+7 baseline"
+  }
+
+  computed me degrees_of_freedom_per_particle {
+    type: float64
+    depends_on: [spatial_dimensions]
+    effect: |
+      // Translational DOF = d (spatial dimensions)
+      // Rotational DOF = d*(d-1)/2
+      // Total for a rigid body:
+      let d = spatial_dimensions as float64
+      self = d + d * (d - 1.0) / 2.0
+    |
+    fidelity: EXACT
+    description: "Mechanical degrees of freedom per rigid particle"
+  }
+
+  // ---------------------------------------------------------------
+  // GROUP 5: QUANTUM SCALES (nam-kur - the underworld/depths)
+  // Planck-scale and quantum properties
+  // ---------------------------------------------------------------
+
+  computed me planck_length {
+    type: float64
+    depends_on: [spatial_dimensions, gravity_coupling]
+    effect: |
+      // In d spatial dims, Planck length generalizes
+      // For d=3: l_P = 1.616e-35 m
+      // Scaling: l_P ~ G^(1/(d-1)) in natural units
+      self = 1.616e-35
+    |
+    fidelity: SCALING
+    description: "Planck length in meters (approximate for d != 3)"
+  }
+
+  computed me planck_bridge_orders {
+    type: float64
+    depends_on: [compact_radius_meters, planck_length]
+    effect: |
+      // Orders of magnitude between compact radius and Planck length
+      // log10(compact_radius / planck_length)
+      if planck_length > 0.0 && compact_radius_meters > 0.0 {
+        // Use log base 10
+        self = 0.0 // placeholder: actual log10 computation in engine
+      } else {
+        self = 0.0
+      }
+    |
+    fidelity: EXACT
+    description: "Orders of magnitude from compact radius to Planck scale"
+  }
+
+  computed me proton_tunneling_rate {
+    type: float64
+    depends_on: [spatial_dimensions, em_coupling]
+    effect: |
+      // Tunneling probability scales with barrier geometry
+      // In d dims, WKB approximation gives different scaling
+      // Normalized to 1.0 for d=3
+      if spatial_dimensions == 3 {
+        self = 1.0
+      } else {
+        // Scaling: exp(-alpha * sqrt(d)) relative to d=3
+        self = 1.0 // placeholder: actual computation in Destiny
+      }
+    |
+    fidelity: SCALING
+    description: "Proton tunneling rate relative to 3D baseline"
+  }
+
+  // ---------------------------------------------------------------
+  // GROUP 6: BIOLOGICAL VIABILITY (nam-lu2-ulu3 - humanity)
+  // Whether biology can arise and persist
+  // ---------------------------------------------------------------
+
+  computed me dna_stability {
+    type: float64
+    range: [0.0, 1.0]
+    depends_on: [molecular_chemistry, proton_tunneling_rate, spatial_dimensions]
+    effect: |
+      if !molecular_chemistry {
+        self = 0.0
+      } else if spatial_dimensions == 3 {
+        self = 0.95 // known baseline stability
+      } else {
+        self = 0.0 // placeholder: Destiny tier-3 computation
+      }
+    |
+    fidelity: SCALING
+    description: "DNA structural stability score [0=impossible, 1=robust]"
+  }
+
+  computed me synaptic_efficiency {
+    type: float64
+    range: [0.0, 1.0]
+    depends_on: [molecular_chemistry, atomic_binding, spatial_dimensions]
+    effect: |
+      if !molecular_chemistry || !atomic_binding {
+        self = 0.0
+      } else if spatial_dimensions == 3 {
+        self = 0.85
+      } else {
+        self = 0.0 // placeholder
+      }
+    |
+    fidelity: SCALING
+    description: "Neural synaptic signaling efficiency [0=impossible, 1=optimal]"
+  }
+
+  computed me biological_viability {
+    type: float64
+    range: [0.0, 1.0]
+    depends_on: [
+      molecular_chemistry, dna_stability, synaptic_efficiency,
+      thermodynamic_cost, stellar_formation
+    ]
+    effect: |
+      if !molecular_chemistry || !stellar_formation {
+        self = 0.0
+      } else {
+        // Geometric mean of component scores, penalized by thermo cost
+        let base = (dna_stability * synaptic_efficiency)
+        if thermodynamic_cost > 0.0 {
+          self = base / thermodynamic_cost
+        } else {
+          self = 0.0
+        }
+      }
+    |
+    fidelity: SCALING
+    description: "Composite biological viability score"
+  }
+
+  computed me lifespan_scaling {
+    type: float64
+    depends_on: [biological_viability, thermodynamic_cost]
+    effect: |
+      // How lifespan scales relative to 3+1 baseline (120-150 years)
+      // Higher thermodynamic cost = more energy needed = shorter life
+      // unless biology can access compact-dimension energy channels
+      if biological_viability > 0.0 && thermodynamic_cost > 0.0 {
+        self = biological_viability / thermodynamic_cost
+      } else {
+        self = 0.0
+      }
+    |
+    fidelity: SCALING
+    description: "Lifespan scaling relative to 3+1 baseline"
+  }
+
+  // ---------------------------------------------------------------
+  // GROUPS 7-15: RESERVED FOR EXTENSION
+  // Following the Inanna/Enki structure of 15 groups
+  //
+  // Group 7:  Consciousness parameters (Penrose-Hameroff)
+  // Group 8:  Information theoretic properties
+  // Group 9:  Cosmological structure (dark energy, inflation)
+  // Group 10: Particle spectrum (KK tower, coupling running)
+  // Group 11: Symmetry properties (gauge groups, SUSY)
+  // Group 12: Gravitational wave properties
+  // Group 13: Black hole thermodynamics
+  // Group 14: Quantum error correction / decoherence
+  // Group 15: Observer-dependent properties (anthropic)
+  // ---------------------------------------------------------------
+
+  // ---------------------------------------------------------------
+  // CONSTRAINTS (cross-ME invariants)
+  // ---------------------------------------------------------------
+
+  constraint total_dimensionality_positive {
+    applies_to: [spatial_dimensions, temporal_dimensions, compact_dimensions]
+    invariant: spatial_dimensions + temporal_dimensions + compact_dimensions >= 2
+    violation_message: "Total dimensionality must be at least 2"
+  }
+
+  constraint bosonic_string_bound {
+    applies_to: [spatial_dimensions, compact_dimensions]
+    invariant: spatial_dimensions + compact_dimensions <= 26
+    violation_message: "Exceeds bosonic string theory dimensional bound (26)"
+  }
+
+  constraint m_theory_topology {
+    applies_to: [compact_dimensions, compact_topology]
+    invariant: (compact_dimensions == 7 && compact_topology in [g2_holonomy, toroidal, custom])
+            || (compact_dimensions == 6 && compact_topology in [calabi_yau_3, toroidal, custom])
+            || (compact_dimensions != 6 && compact_dimensions != 7 && compact_topology in [toroidal, orbifold, custom])
+    violation_message: "Topology incompatible with compact dimension count"
+  }
+}

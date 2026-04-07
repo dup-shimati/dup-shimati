@@ -1,0 +1,292 @@
+syntax = "proto3";
+
+package dup_shimati.v1;
+
+option go_package = "github.com/dup-shimati/dup-shimati/me-engine/proto/v1";
+option java_package = "com.dupshimati.proto.v1";
+
+// ============================================================
+// Dup Shimati gRPC Service - The 50 Named Operations API
+// ============================================================
+
+service TabletService {
+  // --- State Operations ---
+  // ASARU: Set a single ME value.
+  rpc SetMe(SetMeRequest) returns (SetMeResponse);
+  // ASARUALIM: Set multiple ME values.
+  rpc SetMeBatch(SetMeBatchRequest) returns (SetMeBatchResponse);
+  // NAMTILLAKU: Read current state at gate level.
+  rpc ReadState(ReadStateRequest) returns (ReadStateResponse);
+
+  // --- Traversal Operations ---
+  // ASARE/NEBERU/TUTU: Gate traversal.
+  rpc TraverseGate(TraverseGateRequest) returns (TraverseGateResponse);
+  // ZIUKKINNA: View from all gate levels.
+  rpc ViewAllGates(ViewAllGatesRequest) returns (ViewAllGatesResponse);
+
+  // --- Generative Operations ---
+  // AGAKU: Trigger Tiamat exploration.
+  rpc TriggerExploration(ExplorationRequest) returns (ExplorationResponse);
+  // SHAZU: Adjust temperature.
+  rpc SetTemperature(TemperatureRequest) returns (TemperatureResponse);
+
+  // --- Destiny Operations ---
+  // ZAHRIM: Compute destiny for current configuration.
+  rpc ComputeDestiny(DestinyRequest) returns (DestinyResponse);
+  // GUGAL: Stream destiny updates in real-time.
+  rpc StreamDestiny(DestinyRequest) returns (stream DestinyResponse);
+
+  // --- Integrity Operations ---
+  // MUMMU: Create snapshot.
+  rpc CreateSnapshot(SnapshotRequest) returns (SnapshotResponse);
+  // GISHNUMUNAB: Rollback to snapshot.
+  rpc Rollback(RollbackRequest) returns (RollbackResponse);
+  // MESHARU: Full system integrity hash.
+  rpc SystemHash(SystemHashRequest) returns (SystemHashResponse);
+
+  // --- Authority Operations ---
+  // HEGAL: Claim the Tablet.
+  rpc ClaimTablet(ClaimRequest) returns (ClaimResponse);
+  // ZULUM: Query authority state.
+  rpc QueryAuthority(AuthorityRequest) returns (AuthorityResponse);
+
+  // --- Observation ---
+  // ADDU: System health check.
+  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+}
+
+// ============================================================
+// ME Value Types
+// ============================================================
+
+message MeValue {
+  oneof value {
+    int64 integer = 1;
+    double float64 = 2;
+    bool boolean = 3;
+    string enum_value = 4;
+    bytes raw_bytes = 5;
+  }
+}
+
+message MeEntry {
+  string me_id = 1;
+  MeValue value = 2;
+  string fidelity = 3; // EXACT, NUMERICAL, SCALING, SURROGATE
+  bool is_computed = 4;
+}
+
+// ============================================================
+// State Operations
+// ============================================================
+
+message SetMeRequest {
+  string me_id = 1;
+  MeValue value = 2;
+}
+
+message SetMeResponse {
+  bool success = 1;
+  string error = 2;
+  bytes decree_hash = 3; // BLAKE3 hash of the decree that recorded this change.
+  uint64 sequence = 4;
+}
+
+message SetMeBatchRequest {
+  repeated MeEntry entries = 1;
+}
+
+message SetMeBatchResponse {
+  bool success = 1;
+  string error = 2;
+  bytes decree_hash = 3;
+  uint64 sequence = 4;
+}
+
+message ReadStateRequest {
+  uint32 gate_level = 1; // 0 = AnKi (full), 7 = Gate 7 (raw), 8 = Annuna.
+}
+
+message ReadStateResponse {
+  repeated MeEntry me_values = 1;
+  repeated MeEntry computed_values = 2;
+  string narrative = 3;
+  uint32 gate_level = 4;
+}
+
+// ============================================================
+// Gate Traversal
+// ============================================================
+
+message TraverseGateRequest {
+  enum Direction {
+    DESCEND = 0;
+    ASCEND = 1;
+    JUMP = 2;
+  }
+  Direction direction = 1;
+  uint32 target_gate = 2; // Only used for JUMP.
+}
+
+message TraverseGateResponse {
+  uint32 current_gate = 1;
+  string gate_name = 2;
+  string item_removed = 3; // What was stripped at this gate.
+  ReadStateResponse state = 4; // View at new gate level.
+}
+
+// ============================================================
+// Generative Operations
+// ============================================================
+
+message ExplorationRequest {
+  uint32 num_candidates = 1; // How many candidates to generate.
+  double temperature = 2;    // Override temperature (0 = use current).
+}
+
+message ExplorationResponse {
+  uint32 candidates_generated = 1;
+  uint32 candidates_promoted = 2;
+  uint32 candidates_rejected = 3;
+  double current_temperature = 4;
+  double me_lam = 5;
+}
+
+message TemperatureRequest {
+  double temperature = 1; // 0.0 = pure Tiamat (hot), 1.0 = pure Apsu (cold).
+}
+
+message TemperatureResponse {
+  double previous = 1;
+  double current = 2;
+}
+
+// ============================================================
+// Destiny Operations
+// ============================================================
+
+message DestinyRequest {
+  string configuration_id = 1; // Empty = current active config.
+  repeated MeEntry overrides = 2; // Optional ME overrides for hypothetical.
+}
+
+message DestinyResponse {
+  string configuration_id = 1;
+
+  // Tier 1: Exact.
+  bool orbital_stability = 10;
+  bool atomic_binding = 11;
+  bool stellar_formation = 12;
+  bool molecular_chemistry = 13;
+  double thermodynamic_cost = 14;
+  double degrees_of_freedom = 15;
+  double force_law_exponent = 16;
+  double planck_bridge_orders = 17;
+
+  // Tier 3: Scaling.
+  double dna_stability = 20;
+  double synaptic_efficiency = 21;
+  double biological_viability = 22;
+  double lifespan_scaling = 23;
+
+  // Annuna judgment.
+  repeated AnnunaVerdict annuna_verdicts = 30;
+  bool all_annuna_passed = 31;
+
+  // Overall.
+  double overall_viability = 40;
+  string computed_at = 41; // ISO 8601 timestamp.
+}
+
+message AnnunaVerdict {
+  int32 judge_id = 1;
+  string judge_name = 2;
+  bool passed = 3;
+  string reason = 4;
+}
+
+// ============================================================
+// Integrity Operations
+// ============================================================
+
+message SnapshotRequest {
+  bool is_crystal = 1; // true = Crystal (nam-shub), false = regular snapshot.
+}
+
+message SnapshotResponse {
+  bytes snapshot_id = 1;
+  uint64 at_sequence = 2;
+  bool is_crystal = 3;
+}
+
+message RollbackRequest {
+  uint64 target_sequence = 1;
+}
+
+message RollbackResponse {
+  bool success = 1;
+  string error = 2;
+  uint64 rolled_back_to = 3;
+}
+
+message SystemHashRequest {}
+
+message SystemHashResponse {
+  bytes hash = 1; // BLAKE3 hash of entire Abzu state.
+  uint64 decree_count = 2;
+  string computed_at = 3;
+}
+
+// ============================================================
+// Authority Operations
+// ============================================================
+
+message ClaimRequest {
+  bytes public_key = 1;
+  repeated ChallengeAnswer answers = 2;
+  string intent_declaration = 3;
+}
+
+message ChallengeAnswer {
+  int32 challenge_id = 1;
+  string answer = 2;
+}
+
+message ClaimResponse {
+  bool success = 1;
+  string error = 2;
+  double score = 3; // Proof-of-understanding score.
+  uint32 challenges_passed = 4;
+  uint32 challenges_total = 5;
+}
+
+message AuthorityRequest {}
+
+message AuthorityResponse {
+  bytes holder_public_key = 1;
+  string authority_state = 2; // ACTIVE, WAITING, DORMANT, INTERREGNUM, DEAD.
+  uint64 holder_since = 3;    // Unix nanos.
+  uint64 holder_decree_count = 4;
+  string maturity_level = 5;  // NASCENT, GROWING, MATURE, ANCIENT, DORMANT.
+}
+
+// ============================================================
+// Observation
+// ============================================================
+
+message HealthRequest {}
+
+message HealthResponse {
+  double me_lam = 1;
+  string me_lam_status = 2; // DEAD, CRISIS, STRESSED, HEALTHY, OVERHEATED, PEAK.
+  string restoring_action = 3;
+  double exploration_efficiency = 4;
+  double discovery_rate = 5;
+  double novelty_distribution = 6;
+  double convergence_signal = 7;
+  double integrity_signal = 8;
+  uint64 decree_count = 9;
+  uint64 uptime_seconds = 10;
+  string crypto_health = 11; // FRESH, AGING, DEPRECATED, VULNERABLE.
+  string maturity_level = 12;
+}

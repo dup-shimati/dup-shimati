@@ -1,0 +1,28 @@
+# Rust
+target/
+**/*.rs.bk
+Cargo.lock
+
+# Go
+me-engine/me-engine
+viewport/tui/tablet
+
+# Kotlin
+destiny/build/
+destiny/.gradle/
+viewport/compose/build/
+viewport/compose/.gradle/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# WAL data (never commit Tablet data)
+data/
+*.wal

@@ -1,0 +1,12 @@
+[package]
+name = "bal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Dup Shimati: bal module"
+
+[dependencies]
+nammu = { path = "../nammu" }
+apsu = { path = "../apsu" }
+thiserror = { workspace = true }
