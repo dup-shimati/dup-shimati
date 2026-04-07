@@ -1,0 +1,144 @@
+// Package loader reads ME-IR JSON files produced by the Emesh compiler
+// and builds a me.Registry that the ME engine can evaluate.
+//
+// This bridges the Emesh DSL (.me files) to the Go runtime:
+//
+//	.me file -> [Rust: parse + codegen] -> ME-IR.json -> [Go: loader] -> me.Registry
+package loader
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"github.com/dup-shimati/dup-shimati/me-engine/internal/me"
+)
+
+// MeIR is the top-level intermediate representation from the Emesh compiler.
+type MeIR struct {
+	Domains []DomainIR `json:"domains"`
+}
+
+// DomainIR is a domain containing ME definitions and constraints.
+type DomainIR struct {
+	Name        string         `json:"name"`
+	MeDefs      []MeDefIR      `json:"me_defs"`
+	Constraints []ConstraintIR `json:"constraints"`
+}
+
+// MeDefIR is a single ME definition from the compiler.
+type MeDefIR struct {
+	ID           string   `json:"id"`
+	Type         string   `json:"type"`
+	Min          *float64 `json:"min"`
+	Max          *float64 `json:"max"`
+	MinInclusive *bool    `json:"min_inclusive"`
+	MaxInclusive *bool    `json:"max_inclusive"`
+	EnumValues   []string `json:"enum_values"`
+	DefaultInt   *int64   `json:"default_int"`
+	DefaultFloat *float64 `json:"default_float"`
+	DefaultBool  *bool    `json:"default_bool"`
+	DefaultStr   *string  `json:"default_str"`
+	Computed     bool     `json:"computed"`
+	DependsOn    []string `json:"depends_on"`
+	Fidelity     *string  `json:"fidelity"`
+	Description  *string  `json:"description"`
+	Immutable    bool     `json:"immutable"`
+}
+
+// ConstraintIR is a constraint definition from the compiler.
+type ConstraintIR struct {
+	Name             string   `json:"name"`
+	AppliesTo        []string `json:"applies_to"`
+	ViolationMessage *string  `json:"violation_message"`
+}
+
+// LoadFromFile reads a ME-IR JSON file and builds a me.Registry.
+func LoadFromFile(path string) (*me.Registry, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	return LoadFromJSON(data)
+}
+
+// LoadFromJSON parses ME-IR JSON bytes and builds a me.Registry.
+func LoadFromJSON(data []byte) (*me.Registry, error) {
+	var ir MeIR
+	if err := json.Unmarshal(data, &ir); err != nil {
+		return nil, fmt.Errorf("parse ME-IR: %w", err)
+	}
+
+	reg := me.NewRegistry()
+
+	for _, domain := range ir.Domains {
+		for _, meDef := range domain.MeDefs {
+			def, err := convertMeDef(&meDef)
+			if err != nil {
+				return nil, fmt.Errorf("domain %s, ME %s: %w", domain.Name, meDef.ID, err)
+			}
+			if err := reg.Register(def); err != nil {
+				return nil, fmt.Errorf("register %s: %w", meDef.ID, err)
+			}
+		}
+	}
+
+	return reg, nil
+}
+
+func convertMeDef(ir *MeDefIR) (*me.Definition, error) {
+	def := &me.Definition{
+		ID:        ir.ID,
+		Computed:  ir.Computed,
+		DependsOn: ir.DependsOn,
+	}
+
+	if ir.Description != nil {
+		def.Description = *ir.Description
+	}
+
+	// Type mapping
+	switch ir.Type {
+	case "integer":
+		def.Domain = me.DomainInteger
+		if ir.Min != nil {
+			def.Min = *ir.Min
+		}
+		if ir.Max != nil {
+			def.Max = *ir.Max
+		}
+	case "float64":
+		def.Domain = me.DomainFloat
+		if ir.Min != nil {
+			def.Min = *ir.Min
+		}
+		if ir.Max != nil {
+			def.Max = *ir.Max
+		}
+	case "boolean":
+		def.Domain = me.DomainBoolean
+	case "enum":
+		def.Domain = me.DomainEnum
+		def.EnumValues = ir.EnumValues
+	default:
+		def.Domain = me.DomainFloat // fallback
+	}
+
+	// Default value
+	if ir.DefaultInt != nil {
+		def.Default = me.IntVal(*ir.DefaultInt)
+	} else if ir.DefaultFloat != nil {
+		def.Default = me.FloatVal(*ir.DefaultFloat)
+	} else if ir.DefaultBool != nil {
+		def.Default = me.BoolVal(*ir.DefaultBool)
+	} else if ir.DefaultStr != nil {
+		def.Default = me.EnumVal(*ir.DefaultStr)
+	}
+
+	return def, nil
+}
+
+// LoadFromString parses ME-IR from a JSON string (convenience for tests).
+func LoadFromString(jsonStr string) (*me.Registry, error) {
+	return LoadFromJSON([]byte(jsonStr))
+}

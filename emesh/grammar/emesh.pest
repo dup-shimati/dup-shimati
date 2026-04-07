@@ -1,0 +1,177 @@
+// Emesh PEG Grammar (for pest parser)
+// Specification version: 1.0
+//
+// Parses .me files into an AST of domain, ME, constraint, and
+// effect definitions. Effect functions compile to ME-byte bytecode.
+
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT    = _{ "//" ~ (!"\n" ~ ANY)* | "/*" ~ (!"*/" ~ ANY)* ~ "*/" }
+
+// --- Top-level ---
+
+file = { SOI ~ domain_decl* ~ EOI }
+
+domain_decl = {
+    "domain" ~ ident ~ "{" ~ domain_body* ~ "}"
+}
+
+domain_body = _{
+    me_decl | computed_me_decl | constraint_decl
+}
+
+// --- ME declarations ---
+
+me_decl = {
+    "me" ~ ident ~ "{" ~ me_field* ~ "}"
+}
+
+computed_me_decl = {
+    "computed" ~ "me" ~ ident ~ "{" ~ me_field* ~ "}"
+}
+
+me_field = _{
+    type_field | range_field | default_field | depends_on_field
+    | constraint_field | effect_field | fidelity_field
+    | description_field | immutable_field | supersedes_field
+    | migration_field
+}
+
+type_field       = { "type" ~ ":" ~ type_expr }
+range_field      = { "range" ~ ":" ~ range_expr }
+default_field    = { "default" ~ ":" ~ literal }
+depends_on_field = { "depends_on" ~ ":" ~ "[" ~ ident_list ~ "]" }
+constraint_field = { "constraint" ~ ":" ~ expression }
+effect_field     = { "effect" ~ ":" ~ effect_block }
+fidelity_field   = { "fidelity" ~ ":" ~ fidelity_level }
+description_field = { "description" ~ ":" ~ string_lit }
+immutable_field  = { "immutable" ~ ":" ~ bool_lit }
+supersedes_field = { "supersedes" ~ ":" ~ ident }
+migration_field  = { "migration" ~ ":" ~ effect_block }
+
+// --- Type expressions ---
+
+type_expr = {
+    "integer" | "float64" | "boolean" | "enum" ~ "{" ~ ident_list ~ "}"
+}
+
+// --- Range expressions ---
+
+range_expr = {
+    range_inclusive | range_exclusive_min | range_exclusive_max | range_both_exclusive
+}
+
+range_inclusive     = { "[" ~ number ~ "," ~ number ~ "]" }
+range_exclusive_min = { "(" ~ number ~ "," ~ number ~ "]" }
+range_exclusive_max = { "[" ~ number ~ "," ~ number ~ ")" }
+range_both_exclusive = { "(" ~ number ~ "," ~ number ~ ")" }
+
+// --- Constraint declarations ---
+
+constraint_decl = {
+    "constraint" ~ ident ~ "{" ~ constraint_body* ~ "}"
+}
+
+constraint_body = _{
+    applies_to_field | invariant_field | violation_msg_field
+}
+
+applies_to_field  = { "applies_to" ~ ":" ~ "[" ~ ident_list ~ "]" }
+invariant_field   = { "invariant" ~ ":" ~ expression }
+violation_msg_field = { "violation_message" ~ ":" ~ string_lit }
+
+// --- Effect blocks ---
+
+effect_block = { "|" ~ statement* ~ "|" }
+
+statement = {
+    let_statement | assignment | if_statement | match_statement | expression_stmt
+}
+
+let_statement = {
+    "let" ~ ident ~ "=" ~ expression
+}
+
+assignment = {
+    "self" ~ "=" ~ expression
+}
+
+if_statement = {
+    "if" ~ expression ~ then_block ~ else_block?
+}
+
+then_block = { "{" ~ statement* ~ "}" }
+else_block = { "else" ~ "{" ~ statement* ~ "}" }
+
+match_statement = {
+    "match" ~ expression ~ "{" ~ match_arm* ~ "}"
+}
+
+match_arm = {
+    pattern ~ "=>" ~ expression ~ ","?
+}
+
+pattern = {
+    number | "_" | ident
+}
+
+expression_stmt = { expression }
+
+// --- Expressions ---
+
+expression = { comparison }
+
+comparison = {
+    addition ~ (comp_op ~ addition)*
+}
+
+comp_op = { "==" | "!=" | "<=" | ">=" | "<" | ">" | "&&" | "||" | "in" }
+
+addition = {
+    multiplication ~ (add_op ~ multiplication)*
+}
+
+add_op = { "+" | "-" }
+
+multiplication = {
+    unary ~ (mul_op ~ unary)*
+}
+
+mul_op = { "*" | "/" }
+
+unary = {
+    ("!" | "-") ~ unary | primary ~ ("as" ~ type_name)?
+}
+
+primary = {
+    number | bool_lit | string_lit
+    | "self"
+    | "(" ~ expression ~ ")"
+    | "[" ~ ident_list ~ "]"
+    | func_call
+    | ident
+}
+
+func_call = { ident ~ "(" ~ arg_list? ~ ")" }
+type_name = { "float64" | "integer" | "boolean" }
+
+arg_list = { expression ~ ("," ~ expression)* }
+
+// --- Fidelity levels ---
+
+fidelity_level = { "EXACT" | "NUMERICAL" | "SCALING" | "SURROGATE" }
+
+// --- Terminals ---
+
+ident = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+ident_list = { ident ~ ("," ~ ident)* }
+
+number = @{
+    "-"? ~ ("0" | ASCII_NONZERO_DIGIT ~ ASCII_DIGIT*)
+    ~ ("." ~ ASCII_DIGIT+)?
+    ~ (("e" | "E") ~ ("-" | "+")? ~ ASCII_DIGIT+)?
+}
+
+string_lit = @{ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+bool_lit   = { "true" | "false" }
+
+literal = { number | bool_lit | string_lit | ident }

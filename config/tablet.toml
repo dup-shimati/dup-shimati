@@ -1,0 +1,107 @@
+# Dup Shimati - Tablet Configuration
+# ====================================
+#
+# Copy this file to $HOME/.config/dup-shimati/tablet.toml
+# or specify with --config flag.
+#
+# All paths are relative to this file's directory unless absolute.
+
+[tablet]
+# Human-readable name for this Tablet instance.
+name = "My Tablet of Destinies"
+# Specification version (do not change unless migrating).
+spec_major = 1
+spec_minor = 0
+
+[storage]
+# WAL directory (append-only decree chain).
+wal_dir = "./data/wal"
+# Archive directory (compressed pre-Crystal segments).
+archive_dir = "./data/archive"
+# Crystal snapshot directory.
+crystal_dir = "./data/crystals"
+# Maximum WAL segment size in bytes (default: 64 MB).
+segment_max_bytes = 67108864
+# Maximum decree payload size in bytes (default: 16 MB).
+max_payload_bytes = 16777216
+
+[batch]
+# Batched fsync mode: "default", "paranoid", or "throughput".
+#
+# default:    Sync every 10 decrees or 10ms (balanced).
+# paranoid:   Sync every decree (safest, slowest).
+# throughput: Sync every 100 decrees or 50ms (fastest, most risk).
+mode = "default"
+# Custom batch size (overrides mode preset).
+# max_batch_size = 10
+# Custom timeout in milliseconds (overrides mode preset).
+# max_batch_timeout_ms = 10
+
+[holder]
+# Path to the holder's encrypted private key file.
+# Generated with `tablet key-gen`.
+key_file = "./data/holder.key"
+# Absence threshold in days before dormancy begins.
+absence_threshold_days = 90
+
+[crypto]
+# Preferred algorithms (used for new decrees).
+# Changing these triggers a crypto migration Crystal.
+hash_algorithm = "blake3"
+signature_algorithm = "ed25519"
+aead_algorithm = "xchacha20-poly1305"
+kdf_algorithm = "argon2id"
+# KDF parameters (OWASP recommended).
+argon2_memory_kb = 131072   # 128 MB
+argon2_iterations = 3
+argon2_parallelism = 4
+
+[exploration]
+# Initial temperature (alpha). 0.0 = pure Tiamat, 1.0 = pure Apsu.
+initial_temperature = 0.55
+# Me-lam target equilibrium point.
+melam_target = 0.55
+# UCB1 exploration constant.
+ucb1_constant = 1.414
+# Maximum Tiamat population size.
+max_population = 1000
+# Maximum candidates per generation batch.
+max_batch_candidates = 100
+
+[observation]
+# Igi-gal heartbeat interval in seconds.
+heartbeat_interval_secs = 60
+# Igi-gal breath interval in seconds.
+breath_interval_secs = 900
+# Igi-gal dream interval (full assessment) in hours.
+dream_interval_hours = 24
+# Nam-shub trigger: storage pressure threshold [0.0, 1.0].
+storage_pressure_threshold = 0.8
+# Nam-shub trigger: cold start time threshold in milliseconds.
+cold_start_threshold_ms = 30000
+
+[logging]
+# Log level: "error", "warn", "info", "debug", "trace".
+level = "info"
+# Log format: "json" (structured) or "pretty" (human-readable).
+format = "json"
+# Log file path (empty = stderr only).
+file = ""
+# Whether to redact sensitive data in logs (ALWAYS true in production).
+redact_sensitive = true
+
+[grpc]
+# gRPC server listen address (for Destiny Processor integration).
+# Empty = disabled.
+listen_addr = ""
+# listen_addr = "127.0.0.1:9090"
+# Maximum message size in bytes.
+max_message_bytes = 4194304  # 4 MB
+
+[tui]
+# TUI color theme: "default", "dark", "light", "accessible".
+theme = "default"
+# Show fidelity tags inline with ME values.
+show_fidelity = true
+# Default gate level on startup (0 = An.ki).
+default_gate = 0

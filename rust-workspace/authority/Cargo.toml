@@ -1,0 +1,14 @@
+[package]
+name = "authority"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Holder bonding, turtle trap security, proof-of-understanding for Dup Shimati"
+
+[dependencies]
+nammu = { path = "../nammu" }
+apsu = { path = "../apsu" }
+thiserror = { workspace = true }
+serde = { workspace = true }
+tracing = { workspace = true }

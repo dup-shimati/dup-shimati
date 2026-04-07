@@ -1,0 +1,15 @@
+[package]
+name = "igi-gal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The Great Eye - self-observation and me-lam equilibrium for Dup Shimati"
+
+[dependencies]
+nammu = { path = "../nammu" }
+apsu = { path = "../apsu" }
+tiamat = { path = "../tiamat" }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true }
