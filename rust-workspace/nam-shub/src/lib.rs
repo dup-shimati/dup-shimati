@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use std::fs;
 
 use serde::{Serialize, Deserialize};
-use apsu::snapshot::{MeValue, RetentionSpec, GraveyardDetail};
+use apsu::snapshot::{MeValue, RetentionSpec};
 
 /// Trigger conditions for the metabolic cycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,6 +171,7 @@ pub struct HolderRecord {
 
 impl Crystal {
     /// Create a new Crystal with the given state and statistics.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         at_sequence: u64,
         decree_hash: [u8; 32],
@@ -265,7 +266,7 @@ pub fn archive_segments(
     wal_dir: &Path,
     archive_dir: &Path,
     cutoff_segment: u32,
-    compress: bool,
+    _compress: bool,
 ) -> Result<Vec<PathBuf>, std::io::Error> {
     fs::create_dir_all(archive_dir)?;
     let mut archived = Vec::new();
@@ -349,7 +350,7 @@ pub fn distill(
 ) -> DistillationResult {
     let mut me_state: BTreeMap<String, MeValue> = BTreeMap::new();
     let mut lineage_raw: BTreeMap<String, Vec<(u64, MeValue)>> = BTreeMap::new();
-    let mut atlas_bins: BTreeMap<String, Vec<AtlasBin>> = BTreeMap::new();
+    let atlas_bins: BTreeMap<String, Vec<AtlasBin>> = BTreeMap::new();
     let mut graveyard = GraveyardStats {
         total_dead: 0,
         deaths_by_judge: BTreeMap::new(),
@@ -406,7 +407,7 @@ pub fn distill(
     last_hash = nammu::hash::hash(&seq_bytes);
 
     // Compress lineages per retention spec
-    let resolution_nanos = retention.me_lineage_resolution_secs as u64 * 1_000_000_000;
+    let resolution_nanos = retention.me_lineage_resolution_secs * 1_000_000_000;
     let lineages: Vec<MeLineage> = lineage_raw.into_iter().map(|(me_id, raw)| {
         let total_changes = raw.len() as u64;
         let trajectory = if resolution_nanos > 0 {

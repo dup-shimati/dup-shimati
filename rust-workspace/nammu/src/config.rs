@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::{Serialize, Deserialize};
 
 /// Top-level configuration.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TabletConfig {
     #[serde(default)]
     pub tablet: TabletSection,
@@ -33,22 +33,6 @@ pub struct TabletConfig {
     pub tui: TuiSection,
 }
 
-impl Default for TabletConfig {
-    fn default() -> Self {
-        Self {
-            tablet: TabletSection::default(),
-            storage: StorageSection::default(),
-            batch: BatchSection::default(),
-            holder: HolderSection::default(),
-            crypto: CryptoSection::default(),
-            exploration: ExplorationSection::default(),
-            observation: ObservationSection::default(),
-            logging: LoggingSection::default(),
-            grpc: GrpcSection::default(),
-            tui: TuiSection::default(),
-        }
-    }
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TabletSection {

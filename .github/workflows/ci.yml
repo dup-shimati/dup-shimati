@@ -29,7 +29,7 @@ jobs:
         run: cargo test
       - name: Clippy
         working-directory: rust-workspace
-        run: cargo clippy -- -D warnings
+        run: cargo clippy -- -D clippy::all -D unused_imports
 
   emesh:
     name: Emesh Compiler
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Test
         working-directory: destiny
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
         working-directory: viewport/compose

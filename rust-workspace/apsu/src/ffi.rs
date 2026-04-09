@@ -105,7 +105,7 @@ pub unsafe extern "C" fn apsu_open_encrypted(
             let handle = Box::new(ApsuHandle { wal });
             unsafe { *out = Box::into_raw(handle) };
             // Zeroize the local key copy
-            for b in &mut key_arr { *b = 0; }
+            key_arr.fill(0);
             0
         }
         Err(ref e) => error_to_code(e),

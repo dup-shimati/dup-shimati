@@ -336,16 +336,14 @@ fn regex_lite_hex_mask(input: &str) -> String {
             }
             result.push_str(&format!("({})", hex_len));
             i += hex_len;
-        } else {
-            if hex_len > 0 {
-                for c in &chars[i..i + hex_len] {
-                    result.push(*c);
-                }
-                i += hex_len;
-            } else {
-                result.push(chars[i]);
-                i += 1;
+        } else if hex_len > 0 {
+            for c in &chars[i..i + hex_len] {
+                result.push(*c);
             }
+            i += hex_len;
+        } else {
+            result.push(chars[i]);
+            i += 1;
         }
     }
 

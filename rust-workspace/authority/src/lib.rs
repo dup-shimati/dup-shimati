@@ -11,7 +11,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use nammu::sign::{Keypair, VERIFYING_KEY_LEN, SIGNATURE_LEN};
+use nammu::sign::{VERIFYING_KEY_LEN, SIGNATURE_LEN};
 use nammu::hash;
 
 /// Holder identity and adaptive profile.
@@ -235,6 +235,7 @@ pub fn generate_challenge_seed(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nammu::sign::Keypair;
 
     #[test]
     fn holder_profile_creation() {
