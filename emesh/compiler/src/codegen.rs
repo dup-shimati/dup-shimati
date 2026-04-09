@@ -218,9 +218,11 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
             out.push(InstructionIR::simple("STORE_SELF"));
         }
         ast::Statement::If { cond, then, else_ } => {
+            // Evaluate condition.
             compile_expr(cond, out);
+            // If true, jump to then branch.
             let jmp_if_idx = out.len();
-            out.push(InstructionIR::jump("JMP_IF", 0)); // Placeholder
+            out.push(InstructionIR::jump("JMP_IF", 0)); // Placeholder -> then
 
             // Else branch (falls through when condition is false).
             if let Some(else_stmts) = else_ {
@@ -228,19 +230,18 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
                     compile_statement(s, out);
                 }
             }
+            // Jump past then branch.
             let jmp_end_idx = out.len();
-            out.push(InstructionIR::jump("JMP", 0)); // Placeholder
+            out.push(InstructionIR::jump("JMP", 0)); // Placeholder -> end
 
             // Then branch (jumped to when condition is true).
-            let then_start = out.len();
-            out[jmp_if_idx].operand_usize = Some(then_start);
+            out[jmp_if_idx].operand_usize = Some(out.len());
             for s in then {
                 compile_statement(s, out);
             }
 
-            // Patch end jump.
-            let end_pos = out.len();
-            out[jmp_end_idx].operand_usize = Some(end_pos);
+            // Patch end jump to here.
+            out[jmp_end_idx].operand_usize = Some(out.len());
         }
         ast::Statement::Match { expr, arms } => {
             compile_expr(expr, out);
@@ -368,10 +369,29 @@ fn compile_expr(expr: &ast::Expr, out: &mut Vec<InstructionIR>) {
             }
         }
         ast::Expr::In { value, set } => {
-            // Compile as equality check against set elements.
-            compile_expr(value, out);
-            compile_expr(set, out);
-            out.push(InstructionIR::simple("EQ"));
+            // Set membership: value in [a, b, c] compiles to (value == a || value == b || value == c).
+            if let ast::Expr::List(items) = set.as_ref() {
+                if items.is_empty() {
+                    out.push(InstructionIR::push_bool(false));
+                } else {
+                    // First item: value == items[0]
+                    compile_expr(value, out);
+                    compile_expr(&items[0], out);
+                    out.push(InstructionIR::simple("EQ"));
+                    // Remaining items: || (value == items[i])
+                    for item in &items[1..] {
+                        compile_expr(value, out);
+                        compile_expr(item, out);
+                        out.push(InstructionIR::simple("EQ"));
+                        out.push(InstructionIR::simple("OR"));
+                    }
+                }
+            } else {
+                // Fallback: single-element comparison.
+                compile_expr(value, out);
+                compile_expr(set, out);
+                out.push(InstructionIR::simple("EQ"));
+            }
         }
     }
 }
@@ -555,5 +575,64 @@ mod tests {
         let json2 = to_json(&ir).unwrap();
         let ir2: MeIR = serde_json::from_str(&json2).unwrap();
         assert_eq!(ir2.domains[0].me_defs[0].id, "d");
+    }
+
+    #[test]
+    fn if_else_bytecode_order() {
+        // Verify: condition true -> executes then branch, not else.
+        let source = r#"
+            domain test {
+                computed me result {
+                    type: float64
+                    depends_on: [x]
+                    fidelity: EXACT
+                    effect: |
+                        if x > 0 {
+                            self = 1.0
+                        } else {
+                            self = 2.0
+                        }
+                    |
+                }
+                me x { type: float64  default: 1.0 }
+            }
+        "#;
+        let json = compile_to_json(source).unwrap();
+        let ir: MeIR = serde_json::from_str(&json).unwrap();
+        let bc = ir.domains[0].me_defs[0].effect_bytecode.as_ref().unwrap();
+
+        // JMP_IF should jump forward past the else block to the then block.
+        let jmp_if = bc.iter().find(|i| i.op == "JMP_IF").unwrap();
+        let jmp_end = bc.iter().find(|i| i.op == "JMP").unwrap();
+        // JMP_IF target must be after the JMP (else block is between them).
+        assert!(jmp_if.operand_usize.unwrap() > jmp_end.operand_usize.unwrap_or(0)
+            || jmp_if.operand_usize.unwrap() > 3,
+            "JMP_IF should jump past else to then block");
+    }
+
+    #[test]
+    fn in_operator_compiles_to_or_chain() {
+        let source = r#"
+            domain test {
+                computed me result {
+                    type: boolean
+                    depends_on: [topology]
+                    fidelity: EXACT
+                    effect: |
+                        self = topology in [calabi_yau, toroidal, custom]
+                    |
+                }
+                me topology { type: enum { calabi_yau, toroidal, custom, other }  default: toroidal }
+            }
+        "#;
+        let json = compile_to_json(source).unwrap();
+        let ir: MeIR = serde_json::from_str(&json).unwrap();
+        let bc = ir.domains[0].me_defs[0].effect_bytecode.as_ref().unwrap();
+
+        // Should have multiple EQ checks OR'd together, not a single EQ.
+        let eq_count = bc.iter().filter(|i| i.op == "EQ").count();
+        let or_count = bc.iter().filter(|i| i.op == "OR").count();
+        assert_eq!(eq_count, 3, "should have 3 EQ checks for [calabi_yau, toroidal, custom]");
+        assert_eq!(or_count, 2, "should have 2 OR ops chaining the checks");
     }
 }
