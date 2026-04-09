@@ -14,9 +14,8 @@
 
 use chacha20poly1305::{
     XChaCha20Poly1305, XNonce,
-    aead::{Aead, KeyInit, OsRng as AeadOsRng},
+    aead::{Aead, KeyInit},
 };
-use zeroize::Zeroize;
 
 use crate::entropy;
 use crate::error::{NammuError, NammuResult};

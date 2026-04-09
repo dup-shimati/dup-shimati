@@ -16,7 +16,6 @@ use std::fs;
 
 use crate::kdf::EncryptedKeyStore;
 use crate::sign::Keypair;
-use crate::seal;
 use crate::error::NammuResult;
 use crate::security;
 
@@ -107,7 +106,7 @@ pub fn derive_seal_key(passphrase: &[u8]) -> NammuResult<[u8; 32]> {
     let key = crate::kdf::derive_key(&combined, &salt)?;
 
     // Zeroize combined
-    for b in &mut combined { *b = 0; }
+    combined.fill(0);
 
     Ok(key)
 }

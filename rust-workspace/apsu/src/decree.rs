@@ -32,7 +32,7 @@
 //! | 0xFF      | Death           | Terminal decree (system dead)   |
 
 use serde::{Serialize, Deserialize};
-use nammu::hash::{self, Hash, HASH_LEN};
+use nammu::hash::{self, Hash};
 use nammu::sign::{VERIFYING_KEY_LEN, SIGNATURE_LEN};
 
 /// Serde support for `[u8; 64]` (Ed25519 signature).
@@ -491,6 +491,7 @@ impl SegmentHeader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nammu::hash::HASH_LEN;
 
     fn make_test_decree(seq: u64, parent: Option<Hash>) -> Decree {
         // M-4 FIX: Use hash of sequence as seed to avoid wrap at 256

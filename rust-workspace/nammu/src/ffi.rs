@@ -26,7 +26,7 @@
 //! | -8   | Null pointer          |
 
 use std::slice;
-use crate::{entropy, hash, sign, seal, kdf};
+use crate::{entropy, hash, sign};
 use crate::error::NammuError;
 
 /// Convert NammuError to FFI error code.

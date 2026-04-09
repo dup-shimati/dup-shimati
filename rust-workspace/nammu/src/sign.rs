@@ -12,7 +12,7 @@ use ed25519_dalek::{
     Signer, SigningKey, Verifier, VerifyingKey, Signature,
     SECRET_KEY_LENGTH, PUBLIC_KEY_LENGTH, SIGNATURE_LENGTH,
 };
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::ZeroizeOnDrop;
 
 use crate::entropy;
 use crate::error::{NammuError, NammuResult};
