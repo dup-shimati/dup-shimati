@@ -272,8 +272,14 @@ fn parse_range(pair: pest::iterators::Pair<Rule>) -> Result<ast::Range, ParseErr
     let mut nums = pair.into_inner();
     let min_str = next_inner(&mut nums, "range_min")?.as_str().to_string();
     let max_str = next_inner(&mut nums, "range_max")?.as_str().to_string();
-    let min: f64 = min_str.parse().unwrap_or(0.0);
-    let max: f64 = max_str.parse().unwrap_or(0.0);
+    let min: f64 = min_str.parse().map_err(|_| ParseError::MissingField {
+        field: format!("range_min (invalid number: '{}')", min_str),
+        context: "range".into(),
+    })?;
+    let max: f64 = max_str.parse().map_err(|_| ParseError::MissingField {
+        field: format!("range_max (invalid number: '{}')", max_str),
+        context: "range".into(),
+    })?;
 
     let (min_inc, max_inc) = match rule {
         Rule::range_inclusive => (true, true),
@@ -299,9 +305,9 @@ fn parse_literal(pair: pest::iterators::Pair<Rule>) -> ast::Literal {
     match inner.as_rule() {
         Rule::number => {
             if text.contains('.') || text.contains('e') || text.contains('E') {
-                ast::Literal::Float(text.parse().unwrap_or(0.0))
+                ast::Literal::Float(text.parse().expect("grammar-validated float"))
             } else {
-                ast::Literal::Integer(text.parse().unwrap_or(0))
+                ast::Literal::Integer(text.parse().expect("grammar-validated integer"))
             }
         }
         Rule::bool_lit => ast::Literal::Boolean(text == "true"),
@@ -410,12 +416,19 @@ fn parse_expression(pair: pest::iterators::Pair<Rule>) -> Result<ast::Expr, Pars
                 while inner.len() >= 2 {
                     let op_pair = inner.remove(0);
                     let right = parse_expression(inner.remove(0))?;
-                    let op = parse_binop(op_pair.as_str());
-                    result = ast::Expr::BinOp {
-                        op,
-                        left: Box::new(result),
-                        right: Box::new(right),
-                    };
+                    if op_pair.as_str() == "in" {
+                        result = ast::Expr::In {
+                            value: Box::new(result),
+                            set: Box::new(right),
+                        };
+                    } else {
+                        let op = parse_binop(op_pair.as_str());
+                        result = ast::Expr::BinOp {
+                            op,
+                            left: Box::new(result),
+                            right: Box::new(right),
+                        };
+                    }
                 }
                 return Ok(result);
             }

@@ -69,6 +69,7 @@ jobs:
         run: go test ./...
         env:
           CGO_LDFLAGS: "-L../rust-workspace/target/release"
+          LD_LIBRARY_PATH: "${{ github.workspace }}/rust-workspace/target/release"
       - name: Vet
         working-directory: me-engine
         run: go vet ./...
@@ -77,6 +78,7 @@ jobs:
         run: go test -race ./...
         env:
           CGO_LDFLAGS: "-L../rust-workspace/target/release"
+          LD_LIBRARY_PATH: "${{ github.workspace }}/rust-workspace/target/release"
 
   kotlin:
     name: Kotlin (gradlew test)
