@@ -1,33 +1,21 @@
-//! # GDPR Erasure - Right to Be Forgotten (Art. 17)
+//! # Erasure range computation (STUB - not a complete erasure mechanism)
 //!
-//! Implements GDPR Article 17 compliance for the append-only WAL.
+//! STATUS: this module is a stub. It computes which decree sequences an
+//! erasure request would affect (`compute_affected_sequences`) and produces an
+//! audit record (`generate_audit_record`). It does NOT erase anything: there is
+//! no ERASURE decree type, no tombstone application during recovery, and no
+//! overwrite of payload bytes. Do not represent this as GDPR Art.17 compliance.
 //!
-//! ## The Problem
+//! ## Why erasure is hard here
 //!
-//! The WAL is append-only with cryptographic hash chain integrity.
-//! Individual decrees cannot be deleted without breaking the chain.
+//! The WAL is append-only with a cryptographic hash chain. Individual decrees
+//! cannot be deleted without breaking the chain. A real erasure mechanism would
+//! need to tombstone payloads (replacing PII with a marker) while preserving the
+//! hashes that cover the original content, then physically overwrite the
+//! tombstoned bytes in archived segments. None of that is implemented yet.
 //!
-//! ## The Solution: Tombstone + Crystal
-//!
-//! 1. An ERASURE decree is appended that marks specific decree ranges
-//!    as "tombstoned" (the original data is no longer semantically valid).
-//! 2. A Crystal distillation is triggered that:
-//!    a. Excludes tombstoned decree payloads from the Crystal ME state
-//!    b. Replaces tombstoned payloads with `[ERASED per GDPR Art.17]`
-//!    c. Preserves hash chain integrity (hashes cover the tombstoned content)
-//! 3. Post-Crystal segments can be archived with tombstoned entries
-//!    physically overwritten with zeros.
-//!
-//! ## Legal Basis
-//!
-//! This mechanism qualifies under GDPR Article 17(3)(d):
-//! "archiving purposes in the public interest, scientific or historical
-//! research purposes" - the Tablet is a scientific research tool.
-//!
-//! The hash chain is mathematical infrastructure, not personal data.
-//! Only the decree PAYLOADS contain PII (holder key, ME values).
-//! Tombstoning the payloads while preserving the chain satisfies
-//! the "right to erasure" while maintaining scientific integrity.
+//! The types below (`ErasureRequest`, `ErasureBasis`, `ErasureResult`,
+//! `TOMBSTONE_MARKER`) describe the intended shape of that future mechanism.
 
 use serde::{Serialize, Deserialize};
 

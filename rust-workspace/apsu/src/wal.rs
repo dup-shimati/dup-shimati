@@ -272,9 +272,12 @@ impl Wal {
         writer.flush()?;
 
         // C-4 FIX: fsync to force data to disk. The word cannot be reversed,
-        // and it cannot be lost to a power failure.
+        // and it cannot be lost to a power failure. Use sync_all (not
+        // sync_data) so the appended file length is durable too; fdatasync
+        // may omit size metadata on some filesystems, risking loss of the
+        // last entry on power failure.
         if let Some(ref f) = self.file_handle {
-            f.sync_data()?;
+            f.sync_all()?;
         }
 
         self.segment_offset += entry_size as u64;
@@ -367,8 +370,8 @@ impl Wal {
                 }
 
                 // Read BLAKE3 hash (32 bytes)
-                let mut _hash_bytes = [0u8; 32];
-                reader.read_exact(&mut _hash_bytes)?;
+                let mut stored_hash = [0u8; 32];
+                reader.read_exact(&mut stored_hash)?;
 
                 // G1 FIX: Decrypt payload if WAL is encrypted.
                 // The CRC was verified against the ciphertext (corruption check).
@@ -386,6 +389,18 @@ impl Wal {
                     .map_err(|e| ApsuError::CodecError {
                         reason: format!("deserialization failed: {}", e),
                     })?;
+
+                // Verify the stored hash matches the recomputed decree hash,
+                // mirroring recovery. CRC catches bit-rot in the ciphertext;
+                // this catches a record whose hash field was rewritten to
+                // match tampered content. Constant-time to avoid leaking
+                // where a forged hash first diverges.
+                let recomputed = decree.hash();
+                if !nammu::security::ct_eq_32(&stored_hash, &recomputed) {
+                    return Err(ApsuError::HashMismatch {
+                        sequence: decree.sequence,
+                    });
+                }
 
                 if decree.sequence == target_sequence {
                     return Ok(Some(decree));
@@ -478,10 +493,14 @@ impl Wal {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let name_str = name.to_string_lossy();
-                if name_str.starts_with("segment_") && name_str.ends_with(".wal") {
-                    if let Ok(num) = name_str[8..14].parse::<u32>() {
-                        segments.push(num);
-                    }
+                // Parse "segment_NNNNNN.wal" without fixed byte-slicing, which
+                // would panic on a shorter or non-ASCII filename.
+                if let Some(num) = name_str
+                    .strip_prefix("segment_")
+                    .and_then(|s| s.strip_suffix(".wal"))
+                    .and_then(|s| s.parse::<u32>().ok())
+                {
+                    segments.push(num);
                 }
             }
         }
@@ -503,8 +522,15 @@ impl Wal {
             }
         }
 
-        // Replay all segments to recover state
-        for &seg_num in &segments {
+        // Replay all segments to recover state. On a torn or corrupt record
+        // we stop replaying entirely: a hash-chained append-only log cannot
+        // trust anything past the first break. `corrupt_tail` then signals that
+        // the active segment must be truncated to the last good offset before
+        // we reopen it for appending, otherwise the next append interleaves new
+        // bytes after the leftover garbage and later recoveries silently drop
+        // every decree written after it.
+        let mut corrupt_tail = false;
+        'replay: for &seg_num in &segments {
             let path = self.segment_path(seg_num);
             let file = File::open(&path)?;
             let mut reader = BufReader::new(file);
@@ -522,7 +548,10 @@ impl Wal {
             self.current_segment = seg_num;
             self.segment_offset = SegmentHeader::SIZE as u64;
 
-            // Read all entries
+            // Read all entries. A clean EOF at an entry boundary ends this
+            // segment; a partial read mid-entry is a torn tail (a crash during
+            // append), which we treat as a truncatable corrupt tail rather than
+            // a hard error.
             loop {
                 let mut type_byte = [0u8; 1];
                 match reader.read_exact(&mut type_byte) {
@@ -531,11 +560,29 @@ impl Wal {
                     Err(e) => return Err(e.into()),
                 }
 
+                // Read the rest of the entry; a mid-entry EOF is a torn tail.
+                macro_rules! read_entry {
+                    ($buf:expr) => {
+                        match reader.read_exact($buf) {
+                            Ok(()) => {}
+                            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => {
+                                tracing::warn!(
+                                    "torn record at tail of segment {} (offset {}), truncating",
+                                    seg_num, self.segment_offset
+                                );
+                                corrupt_tail = true;
+                                break 'replay;
+                            }
+                            Err(e) => return Err(e.into()),
+                        }
+                    };
+                }
+
                 let mut spec_bytes = [0u8; 4];
-                reader.read_exact(&mut spec_bytes)?;
+                read_entry!(&mut spec_bytes);
 
                 let mut len_bytes = [0u8; 4];
-                reader.read_exact(&mut len_bytes)?;
+                read_entry!(&mut len_bytes);
                 let payload_len = u32::from_le_bytes(len_bytes) as usize;
 
                 // C-3 FIX: Reject oversized payloads during recovery
@@ -544,17 +591,18 @@ impl Wal {
                         "oversized payload ({} bytes) in segment {}, stopping recovery",
                         payload_len, seg_num
                     );
-                    break;
+                    corrupt_tail = true;
+                    break 'replay;
                 }
 
                 let mut payload = vec![0u8; payload_len];
-                reader.read_exact(&mut payload)?;
+                read_entry!(&mut payload);
 
                 let mut crc_bytes = [0u8; 4];
-                reader.read_exact(&mut crc_bytes)?;
+                read_entry!(&mut crc_bytes);
 
                 let mut stored_hash = [0u8; 32];
-                reader.read_exact(&mut stored_hash)?;
+                read_entry!(&mut stored_hash);
 
                 // C-2 FIX: CRC covers type + spec + len + payload
                 let mut crc_hasher = crc32fast::Hasher::new();
@@ -570,7 +618,8 @@ impl Wal {
                         "CRC mismatch during recovery in segment {}",
                         seg_num
                     );
-                    break; // Stop at corruption point
+                    corrupt_tail = true;
+                    break 'replay; // Stop at corruption point
                 }
 
                 // G1 FIX: Decrypt payload during recovery if encrypted.
@@ -595,7 +644,8 @@ impl Wal {
                             "decode error during recovery in segment {}: {}",
                             seg_num, e
                         );
-                        break;
+                        corrupt_tail = true;
+                        break 'replay;
                     }
                 };
 
@@ -610,7 +660,8 @@ impl Wal {
                          stored hash does not match decree content",
                         decree.sequence
                     );
-                    break;
+                    corrupt_tail = true;
+                    break 'replay;
                 }
 
                 // Also verify the parent chain link
@@ -621,7 +672,8 @@ impl Wal {
                                 "chain break during recovery at sequence {}",
                                 decree.sequence
                             );
-                            break;
+                            corrupt_tail = true;
+                            break 'replay;
                         }
                     }
                 }
@@ -640,10 +692,19 @@ impl Wal {
             }
         }
 
-        // Open the current segment for appending
+        // Open the current segment for appending. If the tail was torn or
+        // corrupt, truncate it to the last good offset first so the next append
+        // does not write after leftover bytes. `segment_offset` is reset per
+        // segment above, so it is the correct truncation point for the active
+        // segment.
         if !self.is_dead {
             let path = self.segment_path(self.current_segment);
             if path.exists() {
+                if corrupt_tail {
+                    let f = OpenOptions::new().read(true).write(true).open(&path)?;
+                    f.set_len(self.segment_offset)?;
+                    f.sync_all()?;
+                }
                 let file = OpenOptions::new().append(true).open(&path)?;
                 let sync_handle = file.try_clone()?;
                 self.writer = Some(BufWriter::new(file));

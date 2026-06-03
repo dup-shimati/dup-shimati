@@ -112,6 +112,48 @@ fn recovery_after_truncated_segment() {
 }
 
 #[test]
+fn torn_tail_is_truncated_and_append_survives() {
+    // Regression: a crash mid-append leaves a partial record at the segment
+    // tail. Recovery must truncate it back to the last good offset so the next
+    // append does not write after the leftover bytes - otherwise the following
+    // recovery breaks at the garbage and silently drops every decree after it.
+    let dir = tempfile::tempdir().unwrap();
+    let hashes = write_decrees(dir.path(), 10);
+
+    // Simulate a torn partial record: a few bytes that do not form a complete
+    // entry, appended to the active segment.
+    let seg = find_segment(dir.path()).unwrap();
+    {
+        let mut f = fs::OpenOptions::new().append(true).open(&seg).unwrap();
+        f.write_all(&[0x01, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF]).unwrap();
+        f.flush().unwrap();
+    }
+    let torn_size = fs::metadata(&seg).unwrap().len();
+
+    // Recover: the torn tail is truncated, all 10 good decrees survive.
+    let mut wal = Wal::open(dir.path()).unwrap();
+    assert_eq!(wal.next_sequence(), 10, "all 10 good decrees recovered");
+    assert_eq!(wal.last_hash().map(|h| *h), Some(*hashes.last().unwrap()));
+    assert!(
+        fs::metadata(&seg).unwrap().len() < torn_size,
+        "segment should be truncated below the torn size"
+    );
+
+    // Append after recovery must succeed and chain onto decree 9.
+    let next = make_decree(10, Some(*hashes.last().unwrap()));
+    let h10 = wal.append(&next).unwrap();
+    drop(wal);
+
+    // Reopen: all 11 decrees survive, no chain break, none dropped.
+    let wal = Wal::open(dir.path()).unwrap();
+    assert_eq!(wal.next_sequence(), 11);
+    assert_eq!(wal.last_hash().map(|h| *h), Some(h10));
+    for i in 0..11 {
+        assert!(wal.read(i).unwrap().is_some(), "decree {} lost", i);
+    }
+}
+
+#[test]
 fn recovery_after_random_corruption() {
     let dir = tempfile::tempdir().unwrap();
     write_decrees(dir.path(), 50);
