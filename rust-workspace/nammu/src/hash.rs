@@ -107,14 +107,10 @@ pub fn verify(data: &[u8], expected: &Hash) -> bool {
 
 /// Constant-time byte comparison to prevent timing side channels.
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut diff = 0u8;
-    for (x, y) in a.iter().zip(b.iter()) {
-        diff |= x ^ y;
-    }
-    diff == 0
+    // Delegate to subtle so the optimizer cannot turn this into an early-exit
+    // or vectorized data-dependent branch.
+    use subtle::ConstantTimeEq;
+    a.ct_eq(b).into()
 }
 
 #[cfg(test)]

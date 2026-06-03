@@ -24,6 +24,7 @@
 //! | -6   | Entropy failed        |
 //! | -7   | Invalid parameter     |
 //! | -8   | Null pointer          |
+//! | -9   | Key error             |
 
 use std::slice;
 use crate::{entropy, hash, sign};
@@ -39,7 +40,7 @@ fn error_to_code(e: &NammuError) -> i32 {
         NammuError::InvalidKey { .. } => -5,
         NammuError::EntropyFailed => -6,
         NammuError::InvalidParameter { .. } => -7,
-        NammuError::KeyError { .. } => -8,
+        NammuError::KeyError { .. } => -9,
     }
 }
 
