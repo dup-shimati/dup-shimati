@@ -41,6 +41,7 @@ fn error_to_code(e: &ApsuError) -> i32 {
         ApsuError::CodecError { .. } => -8,
         ApsuError::TabletDead => -9,
         ApsuError::CryptoError { .. } => -10,
+        ApsuError::HashMismatch { .. } => -13,
     }
 }
 
@@ -97,15 +98,16 @@ pub unsafe extern "C" fn apsu_open_encrypted(
     };
 
     let key_slice = unsafe { slice::from_raw_parts(key, 32) };
-    let mut key_arr = [0u8; 32];
+    // Hold the key copy in a Zeroizing buffer so it is wiped on every return
+    // path (including the error path), with a volatile write the optimizer
+    // cannot elide.
+    let mut key_arr = zeroize::Zeroizing::new([0u8; 32]);
     key_arr.copy_from_slice(key_slice);
 
-    match Wal::open_encrypted(path_str, key_arr) {
+    match Wal::open_encrypted(path_str, *key_arr) {
         Ok(wal) => {
             let handle = Box::new(ApsuHandle { wal });
             unsafe { *out = Box::into_raw(handle) };
-            // Zeroize the local key copy
-            key_arr.fill(0);
             0
         }
         Err(ref e) => error_to_code(e),

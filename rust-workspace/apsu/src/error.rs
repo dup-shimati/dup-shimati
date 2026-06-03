@@ -27,6 +27,13 @@ pub enum ApsuError {
         sequence: u64,
     },
 
+    /// Stored decree hash does not match the recomputed hash (INV-1).
+    #[error("hash mismatch at sequence {sequence}: stored hash does not match decree content")]
+    HashMismatch {
+        /// The sequence with the mismatched hash.
+        sequence: u64,
+    },
+
     /// Attempted rollback past a nam-tar barrier (INV-4).
     #[error("rollback blocked: nam-tar barrier at sequence {barrier_sequence}")]
     RollbackBarrier {

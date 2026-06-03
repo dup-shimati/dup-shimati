@@ -20,6 +20,7 @@ crc32fast = { workspace = true }
 thiserror = { workspace = true }
 libc = { workspace = true }
 tracing = { workspace = true }
+zeroize = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
