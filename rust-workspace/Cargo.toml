@@ -34,6 +34,7 @@ ed25519-dalek = { version = "2.2", features = ["rand_core", "hazmat"] }
 chacha20poly1305 = "0.10"
 argon2 = "0.5"
 zeroize = { version = "1.8", features = ["derive"] }
+subtle = "2.6"
 
 # Serialization
 capnp = "0.25"

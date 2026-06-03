@@ -9,7 +9,7 @@
 //! the Nammu layer except through the FFI as opaque handles.
 
 use ed25519_dalek::{
-    Signer, SigningKey, Verifier, VerifyingKey, Signature,
+    Signer, SigningKey, VerifyingKey, Signature,
     SECRET_KEY_LENGTH, PUBLIC_KEY_LENGTH, SIGNATURE_LENGTH,
 };
 use zeroize::ZeroizeOnDrop;
@@ -89,7 +89,11 @@ pub fn verify(
             reason: "invalid Ed25519 public key encoding".into(),
         })?;
     let sig = Signature::from_bytes(signature);
-    vk.verify(message, &sig)
+    // verify_strict rejects non-canonical encodings and small-order points,
+    // closing the Ed25519 signature-malleability gap. The decree chain treats
+    // a valid signature as authority-binding, so a second valid signature for
+    // an already-signed message must not be forgeable.
+    vk.verify_strict(message, &sig)
         .map_err(|_| NammuError::SignatureInvalid)
 }
 
@@ -121,6 +125,18 @@ mod tests {
         let sig = kp.sign(b"original message");
         let pk = kp.public_key();
         assert!(verify(b"tampered message", &pk, &sig).is_err());
+    }
+
+    #[test]
+    fn rejects_non_canonical_signature() {
+        // verify_strict rejects a signature whose R component is a small-order
+        // point (the all-zero encoding here), which closes the malleability gap.
+        let kp = Keypair::generate().unwrap();
+        let msg = b"decree content";
+        let mut sig = kp.sign(msg);
+        sig[..32].fill(0); // zero the R point (small-order)
+        let pk = kp.public_key();
+        assert!(verify(msg, &pk, &sig).is_err());
     }
 
     #[test]

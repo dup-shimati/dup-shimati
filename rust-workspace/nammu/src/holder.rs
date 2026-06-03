@@ -88,27 +88,32 @@ pub fn key_unlock(passphrase: &[u8], path: &Path) -> NammuResult<Keypair> {
     store.unlock(passphrase)
 }
 
-/// Derive the WAL seal key from the holder's passphrase.
+/// Derive the WAL seal key from the holder's passphrase and stored salt.
 ///
-/// Uses a SEPARATE salt from the keypair encryption to ensure
-/// the WAL key and keypair encryption key are independent.
-/// Compromise of one does not compromise the other.
-pub fn derive_seal_key(passphrase: &[u8]) -> NammuResult<[u8; 32]> {
-    // Use a fixed context string to derive a different key than
-    // the keypair encryption. This is safe because Argon2id's
-    // output is pseudorandom and the context differentiates.
+/// Pass the holder keystore's salt (`kdf::EncryptedKeyStore.salt`). The
+/// derivation is deterministic in (passphrase, salt), so the same WAL seal key
+/// is recovered across process restarts; deriving from a fresh random salt
+/// would make any WAL sealed with it permanently undecryptable.
+///
+/// A fixed context string mixed into the passphrase domain-separates this key
+/// from the keypair-encryption key (`kdf::derive_key(passphrase, salt)` without
+/// the context), so compromise of one does not yield the other even though both
+/// use the same salt.
+pub fn derive_seal_key(
+    passphrase: &[u8],
+    salt: &[u8; crate::kdf::SALT_LEN],
+) -> NammuResult<[u8; 32]> {
     let context = b"dup-shimati-wal-seal-v1";
     let mut combined = Vec::with_capacity(passphrase.len() + context.len());
     combined.extend_from_slice(passphrase);
     combined.extend_from_slice(context);
 
-    let salt = crate::kdf::generate_salt()?;
-    let key = crate::kdf::derive_key(&combined, &salt)?;
+    let key = crate::kdf::derive_key(&combined, salt);
 
-    // Zeroize combined
+    // Zeroize combined (holds the passphrase).
     combined.fill(0);
 
-    Ok(key)
+    key
 }
 
 /// Public key information (safe to display).
@@ -167,10 +172,16 @@ mod tests {
 
     #[test]
     fn seal_key_derivation() {
-        let key = derive_seal_key(b"my-passphrase").unwrap();
+        let salt = [7u8; crate::kdf::SALT_LEN];
+        let key = derive_seal_key(b"my-passphrase", &salt).unwrap();
         assert_ne!(key, [0u8; 32]);
-        // Different invocations produce different keys (different salts)
-        let key2 = derive_seal_key(b"my-passphrase").unwrap();
-        assert_ne!(key, key2); // Different salts -> different keys
+        // Same passphrase + salt -> same key, so a sealed WAL stays decryptable
+        // across restarts.
+        let key2 = derive_seal_key(b"my-passphrase", &salt).unwrap();
+        assert_eq!(key, key2);
+        // Domain separation: the seal key differs from the keypair-encryption
+        // key derived from the same passphrase and salt without the context.
+        let keystore_key = crate::kdf::derive_key(b"my-passphrase", &salt).unwrap();
+        assert_ne!(key, keystore_key);
     }
 }
