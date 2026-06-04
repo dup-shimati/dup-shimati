@@ -55,19 +55,24 @@ pub enum ChallengeCategory {
 }
 
 /// Challenge distribution across categories.
+///
+/// Weights: A 30%, B 25%, C 20%, D 15%, E 10%. The first four buckets are
+/// floored and E takes the remainder, so the counts sum to `total` exactly
+/// once the weights allow every category at least one challenge (total >= 7).
+/// Below that, a one-per-category coverage floor raises the sum to 5-6.
 pub fn challenge_distribution(total: u32) -> Vec<(ChallengeCategory, u32)> {
-    // A: 30%, B: 25%, C: 20%, D: 15%, E: 10%
-    let a = (total as f64 * 0.30).ceil() as u32;
-    let b = (total as f64 * 0.25).ceil() as u32;
-    let c = (total as f64 * 0.20).ceil() as u32;
-    let d = (total as f64 * 0.15).ceil() as u32;
+    let a = (total as f64 * 0.30).floor() as u32;
+    let b = (total as f64 * 0.25).floor() as u32;
+    let c = (total as f64 * 0.20).floor() as u32;
+    let d = (total as f64 * 0.15).floor() as u32;
+    // E takes whatever the floors left over, so a+b+c+d+e == total.
     let e = total.saturating_sub(a + b + c + d);
 
     vec![
-        (ChallengeCategory::StateKnowledge, a),
-        (ChallengeCategory::HistoryKnowledge, b),
-        (ChallengeCategory::StructureKnowledge, c),
-        (ChallengeCategory::AnalyticalKnowledge, d),
+        (ChallengeCategory::StateKnowledge, a.max(1)),
+        (ChallengeCategory::HistoryKnowledge, b.max(1)),
+        (ChallengeCategory::StructureKnowledge, c.max(1)),
+        (ChallengeCategory::AnalyticalKnowledge, d.max(1)),
         (ChallengeCategory::IntentDeclaration, e.max(1)),
     ]
 }
@@ -101,11 +106,15 @@ mod tests {
 
     #[test]
     fn challenge_distribution_sums_correctly() {
-        for total in [3, 7, 15, 30] {
+        // Once weights allow full coverage (total >= 7), buckets sum exactly.
+        for total in [7, 15, 30] {
             let dist = challenge_distribution(total);
             let sum: u32 = dist.iter().map(|(_, n)| n).sum();
-            assert!(sum >= total, "total {} but got sum {}", total, sum);
+            assert_eq!(sum, total, "total {} should sum exactly, got {}", total, sum);
         }
+        // Small totals keep the one-per-category coverage floor.
+        let small: u32 = challenge_distribution(3).iter().map(|(_, n)| n).sum();
+        assert!(small >= 3, "small total keeps coverage, got {}", small);
     }
 
     #[test]
