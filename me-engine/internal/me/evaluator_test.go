@@ -61,6 +61,25 @@ func TestEvalOrderDetectsCycle(t *testing.T) {
 	}
 }
 
+func TestEvaluateComputedWithoutEffect(t *testing.T) {
+	// A computed ME with no effect function must return an error, not hang.
+	// (The previous channel-based evaluator could deadlock on this path.)
+	reg := me.NewRegistry()
+	_ = reg.Register(&me.Definition{
+		ID: "base", Domain: me.DomainInteger, Default: me.IntVal(1),
+	})
+	_ = reg.Register(&me.Definition{
+		ID: "derived", Domain: me.DomainInteger, Computed: true,
+		DependsOn: []string{"base"},
+		Effect:    nil,
+	})
+
+	cfg := me.NewConfiguration("missing-effect")
+	if _, err := me.Evaluate(reg, cfg); err == nil {
+		t.Error("expected error for computed ME with no effect function")
+	}
+}
+
 func TestEvaluateBaseline3D(t *testing.T) {
 	reg := me.NewRegistry()
 	_ = physics.RegisterAll(reg)

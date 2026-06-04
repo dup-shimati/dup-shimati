@@ -41,7 +41,10 @@ func main() {
 	cmd := os.Args[1]
 
 	// Load config
-	cfg, _ := config.Load("tablet.toml")
+	cfg, err := config.Load("tablet.toml")
+	if err != nil {
+		fatal("load config: %v", err)
+	}
 
 	// Build registry
 	reg := me.NewRegistry()

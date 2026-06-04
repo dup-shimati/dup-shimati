@@ -238,13 +238,38 @@ func (m *Model) Train(samples []TrainingSample, epochs int, learningRate float64
 						m.b2[i] -= learningRate * dH2[i]
 					}
 				}
+
+				// Propagate to hidden1
+				dH1 := make([]float64, len(h1))
+				for j := range dH1 {
+					for i := range m.w2 {
+						if j < len(m.w2[i]) && i < len(dH2) {
+							dH1[j] += dH2[i] * m.w2[i][j]
+						}
+					}
+					if h1[j] <= 0 {
+						dH1[j] = 0 // ReLU derivative
+					}
+				}
+
+				// Update w1 and b1
+				for i := range m.w1 {
+					for j := range m.w1[i] {
+						if j < len(s.Input) && i < len(dH1) {
+							m.w1[i][j] -= learningRate * dH1[i] * s.Input[j]
+						}
+					}
+					if i < len(dH1) {
+						m.b1[i] -= learningRate * dH1[i]
+					}
+				}
 			}
 		}
 
 		loss /= float64(len(samples))
 	}
 
-	m.TrainedOn += len(samples) * epochs
+	m.TrainedOn += len(samples)
 	m.TrainLoss = loss
 	return loss
 }

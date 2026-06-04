@@ -150,6 +150,10 @@ func (h *AbzuHandle) Append(decreeBytes []byte) ([32]byte, error) {
 	if h.ptr == nil {
 		return hashOut, errors.New("abzu handle is closed")
 	}
+	if len(decreeBytes) == 0 {
+		// Guard before &decreeBytes[0]: indexing an empty slice panics.
+		return hashOut, errors.New("empty decree")
+	}
 	rc := C.apsu_append(
 		h.ptr,
 		(*C.uint8_t)(unsafe.Pointer(&decreeBytes[0])),

@@ -6,6 +6,7 @@ package operations
 
 import (
 	"fmt"
+	"sync"
 
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/destiny"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/me"
@@ -167,7 +168,14 @@ type GateViewData struct {
 }
 
 // Dispatcher routes operation requests to handlers.
+//
+// Execute serializes all access through mu, so a single Dispatcher is safe to
+// share across concurrent callers (e.g. gRPC handlers). The handlers mutate
+// shared fields (config, gatePos, locked, readers, ...) without their own
+// locking and rely on this serialization.
 type Dispatcher struct {
+	mu sync.Mutex
+
 	registry *me.Registry
 	config   *me.Configuration
 	gatePos  int  // Current gate position (1-7).
@@ -201,6 +209,9 @@ func NewDispatcher(reg *me.Registry, cfg *me.Configuration) *Dispatcher {
 
 // Execute dispatches a request to the appropriate handler.
 func (d *Dispatcher) Execute(req Request) Response {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
 	switch req.Op {
 	// Creation (1-5)
 	case OpMarduk:
@@ -471,54 +482,36 @@ func (d *Dispatcher) gateView(level int) GateViewData {
 		}
 
 		// M3.4: Per-item gate stripping from Inanna's Descent.
-		// Each gate removes a specific conceptual layer:
-		//
-		// Gate 1 (shugurra/crown):    sovereignty metadata stripped
-		// Gate 2 (lapis beads):       human labels/descriptions stripped
-		// Gate 3 (double strand):     dependency relationships stripped
-		// Gate 4 (breastplate):       constraint validation stripped
-		// Gate 5 (gold ring):         authority/signature metadata stripped
-		// Gate 6 (measuring rod):     computed values + fidelity stripped
-		// Gate 7 (royal robe):        all remaining metadata stripped
+		// Each gate removes a specific conceptual layer ON TOP of every lower
+		// gate, so stripping is cumulative as the holder descends. Gates 1-3
+		// strip narrative, human labels, and relationship metadata, all handled
+		// in rendering rather than ME-value filtering, so only gates 4+ hide ME
+		// values here. Use sequential checks (not a switch) so a higher gate
+		// keeps the strips of every gate below it.
 		showAtGate := true
 
-		switch {
-		case level >= 7:
-			// Royal robe removed: only raw non-computed ME survive.
-			if def.Computed {
+		if level >= 4 {
+			// Breastplate removed: constraint validation composites
+			// (biological viability, structural assessments) and constraint
+			// checks.
+			if def.Computed && (def.Group == 5 || def.Group == 6) {
 				showAtGate = false
 			}
-		case level >= 6:
-			// Measuring rod removed: ALL computed ME + fidelity tags stripped.
-			if def.Computed {
-				showAtGate = false
-			}
-		case level >= 5:
-			// Gold ring removed: strip authority-related computed ME
-			// (anything derived from holder or system state).
+		}
+		if level >= 5 {
+			// Gold ring removed: authority-related computed ME (anything
+			// derived from holder or system state, i.e. many dependencies).
 			if def.Computed && len(def.DependsOn) > 3 {
 				showAtGate = false
 			}
-		case level >= 4:
-			// Breastplate removed: strip constraint validation composites
-			// (biological viability, structural assessments).
-			if def.Group == 6 && def.Computed {
+		}
+		if level >= 6 {
+			// Measuring rod removed: ALL computed ME + fidelity tags. Gate 7
+			// (royal robe) strips remaining metadata in rendering; the raw
+			// non-computed ME already survive from here.
+			if def.Computed {
 				showAtGate = false
 			}
-			// Also strip any ME that serves as a constraint check.
-			if def.Group == 5 && def.Computed {
-				showAtGate = false
-			}
-		case level >= 3:
-			// Double strand removed: dependency info hidden.
-			// Values still visible but relationships are not.
-			// (Structural change, not value filtering.)
-		case level >= 2:
-			// Lapis beads removed: human labels stripped.
-			// (Handled in GateViewData rendering, not here.)
-		case level >= 1:
-			// Crown removed: sovereignty/narrative stripped.
-			// (Handled by clearing narrative in caller.)
 		}
 
 		if showAtGate {
