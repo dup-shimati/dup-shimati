@@ -253,6 +253,17 @@ func (m model) View() string {
 
 	var b strings.Builder
 
+	// Separator width tracks the terminal width (clamped) so it does not wrap
+	// on a narrow terminal or run short on a wide one. m.width is updated by
+	// tea.WindowSizeMsg.
+	sepWidth := m.width
+	if sepWidth < 20 {
+		sepWidth = 20
+	} else if sepWidth > 100 {
+		sepWidth = 100
+	}
+	sep := strings.Repeat("-", sepWidth)
+
 	// Title bar.
 	title := titleStyle.Render(" DUP SHIMATI - Tablet of Destinies ")
 	melamStr := fmt.Sprintf(" Me-lam: %.2f ", m.melamValue)
@@ -292,7 +303,7 @@ func (m model) View() string {
 
 	// ME parameters and computed values.
 	b.WriteString(headerStyle.Render("ME Parameters") + "\n")
-	b.WriteString(strings.Repeat("-", 60) + "\n")
+	b.WriteString(sep + "\n")
 
 	for i, meID := range m.meIDs {
 		if !visible[meID] {
@@ -345,7 +356,7 @@ func (m model) View() string {
 
 	// Decree log (last 5 entries).
 	b.WriteString(headerStyle.Render("Decree Log") + "\n")
-	b.WriteString(strings.Repeat("-", 60) + "\n")
+	b.WriteString(sep + "\n")
 	logStart := len(m.decreeLog) - 5
 	if logStart < 0 {
 		logStart = 0
