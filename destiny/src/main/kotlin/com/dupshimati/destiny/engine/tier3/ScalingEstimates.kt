@@ -5,7 +5,6 @@ import com.dupshimati.destiny.model.ResolvedConfiguration
 import com.dupshimati.destiny.model.TaggedValue
 import kotlin.math.exp
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
@@ -44,7 +43,7 @@ object ScalingEstimates {
         }
         // d = 3: baseline stability, modulated by coupling constants.
         // DNA stability correlates with EM coupling strength.
-        val emFactor = min(config.emCoupling / 7.297e-3, 2.0) // Normalize to standard alpha
+        val emFactor = config.emCoupling / 7.297e-3 // Normalize to standard alpha
         val score = 0.95 * emFactor.coerceIn(0.0, 1.0)
         return TaggedValue(score, Fidelity.SCALING)
     }

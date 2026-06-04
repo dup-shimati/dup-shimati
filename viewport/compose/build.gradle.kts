@@ -15,6 +15,9 @@ repositories {
 
 kotlin {
     jvm("desktop")
+    // Honor the project's JDK 21 LTS requirement; without this the target
+    // bytecode version follows whatever JDK runs Gradle.
+    jvmToolchain(21)
 
     sourceSets {
         val commonMain by getting {
