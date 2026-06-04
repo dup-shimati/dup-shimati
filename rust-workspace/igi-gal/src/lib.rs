@@ -255,6 +255,11 @@ pub enum CryptoHealth {
 
 /// Assess crypto health based on system age and algorithm lifetime.
 pub fn assess_crypto_health(system_age_years: f64, expected_lifetime_years: u32) -> CryptoHealth {
+    if expected_lifetime_years == 0 {
+        // No lifetime to measure against (division would be Inf/NaN); fail
+        // closed and treat the algorithm as expired.
+        return CryptoHealth::Vulnerable;
+    }
     let ratio = system_age_years / expected_lifetime_years as f64;
     if ratio < 0.5 {
         CryptoHealth::Fresh

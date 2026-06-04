@@ -67,6 +67,12 @@ pub fn ucb1_score(mean_reward: f64, total_trials: u64, region_trials: u64, c: f6
     if region_trials == 0 {
         return f64::INFINITY;
     }
+    if total_trials == 0 {
+        // ln(0) is -inf, which makes the exploration bonus NaN and poisons any
+        // downstream max/sort. With no trials yet there is no exploration
+        // signal, so fall back to the mean reward.
+        return mean_reward;
+    }
     mean_reward + c * ((total_trials as f64).ln() / region_trials as f64).sqrt()
 }
 
@@ -205,10 +211,10 @@ mod tests {
 
     #[test]
     fn ucb1_with_zero_total_trials() {
-        // total_trials=0 -> ln(0) is -inf, but region_trials>0 protects
+        // total_trials=0 must not produce NaN/Inf; it falls back to the mean.
         let score = ucb1_score(0.5, 0, 1, 1.414);
-        // ln(0) = -inf, sqrt(-inf/1) = NaN
-        assert!(score.is_nan() || score.is_infinite() || score < 0.5);
+        assert!(score.is_finite(), "score should be finite, got {score}");
+        assert_eq!(score, 0.5);
     }
 
     #[test]

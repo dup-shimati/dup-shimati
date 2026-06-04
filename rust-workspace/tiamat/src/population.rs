@@ -185,7 +185,7 @@ impl Population {
     /// Computed by discretizing each ME's values into bins and measuring
     /// the joint entropy of the resulting distribution.
     pub fn diversity(&self, bounds: &[MeBounds], bins: usize) -> f64 {
-        if self.candidates.is_empty() || bounds.is_empty() {
+        if self.candidates.is_empty() || bounds.is_empty() || bins == 0 {
             return 0.0;
         }
 
@@ -211,6 +211,10 @@ impl Population {
                         MeValue::Float(f) => *f,
                         _ => continue,
                     };
+                    // Clamp to the bound so an out-of-range value (e.g. from a
+                    // bounds change or seeded import) lands in an edge bin
+                    // instead of being mis-binned or saturating to 0.
+                    let v = v.clamp(bound.min, bound.max);
                     let bin = ((v - bound.min) / bin_width).floor() as usize;
                     let bin = bin.min(bins - 1);
                     bin_counts[bin] += 1;

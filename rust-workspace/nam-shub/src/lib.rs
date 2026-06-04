@@ -87,7 +87,8 @@ pub struct MeLineage {
 /// candidates evaluated in each bin and their average viability.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExplorationAtlas {
-    /// Per-ME bin statistics: me_id -> vector of bin stats.
+    /// Per-ME bin statistics: me_id -> vector of bin stats. Reserved: `distill`
+    /// does not populate this yet, so it is currently always empty.
     pub dimensions: BTreeMap<String, Vec<AtlasBin>>,
     /// Total candidates evaluated across all exploration.
     pub total_candidates: u64,
@@ -276,13 +277,17 @@ pub fn archive_segments(
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
 
-        if name_str.starts_with("segment_") && name_str.ends_with(".wal") {
-            if let Ok(num) = name_str[8..14].parse::<u32>() {
-                if num < cutoff_segment {
-                    let dest = archive_dir.join(&name);
-                    fs::rename(entry.path(), &dest)?;
-                    archived.push(dest);
-                }
+        // Parse "segment_NNNNNN.wal" without fixed byte-slicing, which would
+        // panic on a shorter or non-ASCII filename.
+        if let Some(num) = name_str
+            .strip_prefix("segment_")
+            .and_then(|s| s.strip_suffix(".wal"))
+            .and_then(|s| s.parse::<u32>().ok())
+        {
+            if num < cutoff_segment {
+                let dest = archive_dir.join(&name);
+                fs::rename(entry.path(), &dest)?;
+                archived.push(dest);
             }
         }
     }
@@ -350,12 +355,12 @@ pub fn distill(
 ) -> DistillationResult {
     let mut me_state: BTreeMap<String, MeValue> = BTreeMap::new();
     let mut lineage_raw: BTreeMap<String, Vec<(u64, MeValue)>> = BTreeMap::new();
-    let atlas_bins: BTreeMap<String, Vec<AtlasBin>> = BTreeMap::new();
     let mut graveyard = GraveyardStats {
         total_dead: 0,
         deaths_by_judge: BTreeMap::new(),
         failure_patterns: BTreeMap::new(),
     };
+    let mut total_viable = 0u64;
     let mut last_seq = 0u64;
     let mut last_hash = [0u8; 32];
 
@@ -382,9 +387,11 @@ pub fn distill(
                     .push((*ts, value));
             }
 
-            // Track destiny failures for graveyard
+            // Track destiny verdicts: viable vs graveyard.
             if let Some(passed) = obj.get("annuna_passed").and_then(|v| v.as_bool()) {
-                if !passed {
+                if passed {
+                    total_viable += 1;
+                } else {
                     graveyard.total_dead += 1;
                     // Track which judges failed
                     if let Some(verdicts) = obj.get("annuna_verdicts").and_then(|v| v.as_array()) {
@@ -407,7 +414,7 @@ pub fn distill(
     last_hash = nammu::hash::hash(&seq_bytes);
 
     // Compress lineages per retention spec
-    let resolution_nanos = retention.me_lineage_resolution_secs * 1_000_000_000;
+    let resolution_nanos = retention.me_lineage_resolution_secs.saturating_mul(1_000_000_000);
     let lineages: Vec<MeLineage> = lineage_raw.into_iter().map(|(me_id, raw)| {
         let total_changes = raw.len() as u64;
         let trajectory = if resolution_nanos > 0 {
@@ -437,9 +444,13 @@ pub fn distill(
         me_state,
         lineages,
         atlas: ExplorationAtlas {
-            dimensions: atlas_bins,
+            // distill does not yet populate per-dimension viability bins; see
+            // the dimensions field doc. Count viable verdicts explicitly rather
+            // than deriving from the total payload count, which also includes
+            // non-verdict decrees (ME-state changes).
+            dimensions: BTreeMap::new(),
             total_candidates: payloads.len() as u64,
-            total_viable: payloads.len() as u64 - graveyard.total_dead,
+            total_viable,
         },
         graveyard,
         decrees_scanned: payloads.len() as u64,
