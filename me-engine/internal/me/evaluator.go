@@ -1,38 +1,29 @@
 // Package me provides the ME parameter evaluation engine.
 //
-// The evaluator resolves the dependency graph concurrently:
-// independent ME evaluate in parallel, dependent ME wait for
-// their inputs via channels. The topological sort determines
-// the execution order.
+// The evaluator resolves the dependency graph in topological order:
+// because every ME appears after all of its dependencies, a single
+// sequential pass can evaluate each ME with its inputs already resolved.
 package me
 
 import (
 	"fmt"
-	"sync"
 )
 
 // Evaluate resolves all computed ME in a configuration.
 //
-// It walks the dependency graph in topological order, launching
-// goroutines for independent ME and using channels to synchronize
-// dependent ME. This is the core computation loop.
+// It walks the dependency graph in topological order. Every dependency of a
+// computed ME is resolved earlier in that order, so a single sequential pass
+// suffices: each computed ME reads its inputs from the resolved set, runs its
+// effect, and publishes its own value for later dependents.
 //
-// Returns the number of ME evaluated and any error encountered.
+// Returns the number of computed ME evaluated and any error encountered.
 func Evaluate(reg *Registry, cfg *Configuration) (int, error) {
 	order, err := reg.EvalOrder()
 	if err != nil {
 		return 0, fmt.Errorf("eval order failed: %w", err)
 	}
 
-	// Channels: each ME publishes its resolved value.
-	resolved := make(map[string]chan Value)
-	for _, id := range order {
-		resolved[id] = make(chan Value, 1)
-	}
-
-	var wg sync.WaitGroup
-	var mu sync.Mutex
-	var evalErr error
+	resolved := make(map[string]Value, len(order))
 	evaluated := 0
 
 	for _, id := range order {
@@ -41,75 +32,36 @@ func Evaluate(reg *Registry, cfg *Configuration) (int, error) {
 			continue
 		}
 
-		wg.Add(1)
-		go func(meID string, meDef *Definition) {
-			defer wg.Done()
-
-			// If this ME already has a value and is not computed, just publish it.
-			if !meDef.Computed {
-				mu.Lock()
-				val, exists := cfg.Values[meID]
-				mu.Unlock()
-
-				if exists {
-					resolved[meID] <- val
-					return
-				}
-				// Use default if not set.
-				resolved[meID] <- meDef.Default
-				mu.Lock()
-				cfg.Values[meID] = meDef.Default
-				mu.Unlock()
-				return
+		// Non-computed ME: use the set value, or fall back to the default.
+		if !def.Computed {
+			val, exists := cfg.Values[id]
+			if !exists {
+				val = def.Default
+				cfg.Values[id] = val
 			}
+			resolved[id] = val
+			continue
+		}
 
-			// Computed ME: wait for all dependencies.
-			deps := make(map[string]Value)
-			for _, depID := range meDef.DependsOn {
-				ch, ok := resolved[depID]
-				if !ok {
-					mu.Lock()
-					if evalErr == nil {
-						evalErr = fmt.Errorf("ME %s depends on unregistered ME %s",
-							meID, depID)
-					}
-					mu.Unlock()
-					return
-				}
-				// Wait for dependency to resolve.
-				depVal := <-ch
-				deps[depID] = depVal
-				// Re-publish so other dependents can also read it.
-				// (channels are consumed on read, so we need to re-send)
-				ch <- depVal
+		// Computed ME: gather dependencies (already resolved by topo order).
+		deps := make(map[string]Value, len(def.DependsOn))
+		for _, depID := range def.DependsOn {
+			depVal, ok := resolved[depID]
+			if !ok {
+				return evaluated, fmt.Errorf("ME %s depends on unregistered ME %s", id, depID)
 			}
+			deps[depID] = depVal
+		}
 
-			// Execute effect function.
-			if meDef.Effect == nil {
-				mu.Lock()
-				if evalErr == nil {
-					evalErr = fmt.Errorf("ME %s is computed but has no effect function", meID)
-				}
-				mu.Unlock()
-				return
-			}
+		if def.Effect == nil {
+			return evaluated, fmt.Errorf("ME %s is computed but has no effect function", id)
+		}
 
-			val, fidelity := meDef.Effect(deps)
-
-			mu.Lock()
-			cfg.Values[meID] = val
-			cfg.Fidelities[meID] = fidelity
-			evaluated++
-			mu.Unlock()
-
-			resolved[meID] <- val
-		}(id, def)
-	}
-
-	wg.Wait()
-
-	if evalErr != nil {
-		return evaluated, evalErr
+		val, fidelity := def.Effect(deps)
+		cfg.Values[id] = val
+		cfg.Fidelities[id] = fidelity
+		resolved[id] = val
+		evaluated++
 	}
 
 	cfg.Resolved = true

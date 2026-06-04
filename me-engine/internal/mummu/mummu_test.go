@@ -50,8 +50,50 @@ func TestTrainReducesLoss(t *testing.T) {
 	if loss2 > loss1*2 {
 		t.Errorf("loss should not increase dramatically: %f -> %f", loss1, loss2)
 	}
-	if m.TrainedOn != 330 { // 3*10 + 3*100
-		t.Errorf("expected 330 trained, got %d", m.TrainedOn)
+	if m.TrainedOn != 6 { // 3 + 3 distinct samples, counted once per Train call
+		t.Errorf("expected 6 trained, got %d", m.TrainedOn)
+	}
+}
+
+func TestTrainUpdatesFirstLayer(t *testing.T) {
+	// Regression: backprop must reach the first hidden layer. Snapshot w1/b1
+	// before training and assert some weight moves (the loop previously stopped
+	// at the second layer, leaving the whole first layer at its random init).
+	// Check the layer in aggregate rather than one neuron, since an individual
+	// ReLU unit can be dead (zero gradient) under random init.
+	m := NewModel(3)
+	w1Before := make([][]float64, len(m.w1))
+	for i := range m.w1 {
+		w1Before[i] = append([]float64(nil), m.w1[i]...)
+	}
+	b1Before := append([]float64(nil), m.b1...)
+
+	samples := []TrainingSample{
+		{Input: []float64{1, 0, 0}, Viability: 0.9, AnnunaPass: true},
+		{Input: []float64{0, 1, 0}, Viability: 0.1, AnnunaPass: false},
+		{Input: []float64{0, 0, 1}, Viability: 0.5, AnnunaPass: true},
+	}
+	m.Train(samples, 100, 0.1)
+
+	w1Changed := false
+	for i := range m.w1 {
+		for j := range m.w1[i] {
+			if m.w1[i][j] != w1Before[i][j] {
+				w1Changed = true
+			}
+		}
+	}
+	b1Changed := false
+	for i := range m.b1 {
+		if m.b1[i] != b1Before[i] {
+			b1Changed = true
+		}
+	}
+	if !w1Changed {
+		t.Error("first hidden layer weights (w1) did not change after training")
+	}
+	if !b1Changed {
+		t.Error("first hidden layer biases (b1) did not change after training")
 	}
 }
 

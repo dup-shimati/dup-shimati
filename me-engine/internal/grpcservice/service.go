@@ -22,7 +22,6 @@ import (
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/destiny"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/gala"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/me"
-	"github.com/dup-shimati/dup-shimati/me-engine/internal/operations"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/server"
 )
 
@@ -30,17 +29,14 @@ import (
 type Service struct {
 	srv    *server.TabletServer
 	reg    *me.Registry
-	disp   *operations.Dispatcher
 	logger *slog.Logger
 }
 
 // NewService creates a gRPC service wrapper.
 func NewService(srv *server.TabletServer, reg *me.Registry, logger *slog.Logger) *Service {
-	cfg := srv.GetConfig()
 	return &Service{
 		srv:    srv,
 		reg:    reg,
-		disp:   operations.NewDispatcher(reg, cfg),
 		logger: logger,
 	}
 }
@@ -113,6 +109,10 @@ func (s *Service) Serve(ctx context.Context, addr string) error {
 // StreamDestiny handles the GUGAL RPC (server-streaming).
 // Sends destiny updates at the specified interval.
 func (s *Service) StreamDestiny(ctx context.Context, interval time.Duration, callback func(*destiny.Result, string) error) error {
+	if interval <= 0 {
+		// time.NewTicker panics on a non-positive interval.
+		interval = time.Second
+	}
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
