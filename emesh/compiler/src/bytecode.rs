@@ -495,3 +495,173 @@ mod tests {
         assert!((result.value.as_f64() - 1.0).abs() < 0.001);
     }
 }
+
+/// End-to-end tests: parse .me source, run it through codegen, convert the IR
+/// bytecode to VM instructions, execute, and assert the computed value. These
+/// exercise the full pipeline for the effect-block features that the parser and
+/// codegen fixes touch (else-if, unary !/-, wildcard and multi-arm match, and
+/// operator precedence), which the IR-only tests cannot verify.
+#[cfg(test)]
+mod roundtrip {
+    use super::*;
+    use crate::{codegen, parser};
+    use std::collections::BTreeMap;
+
+    fn ir_to_instr(i: &codegen::InstructionIR) -> Instruction {
+        match i.op.as_str() {
+            "PUSH_ME" => Instruction::PushMe(i.operand_str.clone().unwrap()),
+            "PUSH_CONST_F64" => Instruction::PushConstF64(i.operand_f64.unwrap()),
+            "PUSH_CONST_I64" => Instruction::PushConstI64(i.operand_i64.unwrap()),
+            "PUSH_CONST_BOOL" => Instruction::PushConstBool(i.operand_bool.unwrap()),
+            "PUSH_SELF" => Instruction::PushSelf,
+            "ADD" => Instruction::Add,
+            "SUB" => Instruction::Sub,
+            "MUL" => Instruction::Mul,
+            "DIV" => Instruction::Div,
+            "EQ" => Instruction::Eq,
+            "NEQ" => Instruction::Neq,
+            "LT" => Instruction::Lt,
+            "GT" => Instruction::Gt,
+            "LTE" => Instruction::Lte,
+            "GTE" => Instruction::Gte,
+            "AND" => Instruction::And,
+            "OR" => Instruction::Or,
+            "NOT" => Instruction::Not,
+            "CAST_F64" => Instruction::CastF64,
+            "CAST_I64" => Instruction::CastI64,
+            "CAST_BOOL" => Instruction::CastBool,
+            "STORE_SELF" => Instruction::StoreSelf,
+            "JMP_IF" => Instruction::JmpIf(i.operand_usize.unwrap()),
+            "JMP" => Instruction::Jmp(i.operand_usize.unwrap()),
+            "HALT" => Instruction::Halt,
+            other => panic!("unknown op {other}"),
+        }
+    }
+
+    /// Compile `src`, execute the computed ME `me` with `values`, return the result.
+    fn run(src: &str, me: &str, values: &[(&str, StackValue)]) -> StackValue {
+        let ast = parser::parse(src).expect("parse");
+        let ir = codegen::generate(&ast);
+        let bc = ir.domains.iter()
+            .flat_map(|d| &d.me_defs)
+            .find(|m| m.id == me)
+            .and_then(|m| m.effect_bytecode.as_ref())
+            .expect("effect bytecode");
+        let effect = CompiledEffect {
+            target_me: me.into(),
+            instructions: bc.iter().map(ir_to_instr).collect(),
+            dependencies: vec![],
+        };
+        let mut map = BTreeMap::new();
+        for (k, v) in values {
+            map.insert((*k).to_string(), v.clone());
+        }
+        execute(&effect, &map).expect("execute").value
+    }
+
+    const ELSE_IF: &str = r#"
+        domain t {
+            computed me r {
+                type: float64
+                depends_on: [x]
+                fidelity: EXACT
+                effect: |
+                    if x > 2 { self = 1.0 }
+                    else if x > 1 { self = 2.0 }
+                    else { self = 3.0 }
+                |
+            }
+            me x { type: float64  default: 0.0 }
+        }
+    "#;
+
+    #[test]
+    fn else_if_chain() {
+        assert_eq!(run(ELSE_IF, "r", &[("x", StackValue::F64(3.0))]).as_f64(), 1.0);
+        assert_eq!(run(ELSE_IF, "r", &[("x", StackValue::F64(2.0))]).as_f64(), 2.0);
+        assert_eq!(run(ELSE_IF, "r", &[("x", StackValue::F64(0.0))]).as_f64(), 3.0);
+    }
+
+    #[test]
+    fn unary_not() {
+        let src = r#"
+            domain t {
+                computed me r {
+                    type: boolean  depends_on: [flag]  fidelity: EXACT
+                    effect: | self = !flag |
+                }
+                me flag { type: boolean  default: false }
+            }
+        "#;
+        assert!(!run(src, "r", &[("flag", StackValue::Bool(true))]).as_bool());
+        assert!(run(src, "r", &[("flag", StackValue::Bool(false))]).as_bool());
+    }
+
+    #[test]
+    fn unary_neg() {
+        let src = r#"
+            domain t {
+                computed me r {
+                    type: float64  depends_on: [x]  fidelity: EXACT
+                    effect: | self = -x |
+                }
+                me x { type: float64  default: 0.0 }
+            }
+        "#;
+        assert_eq!(run(src, "r", &[("x", StackValue::F64(5.0))]).as_f64(), -5.0);
+    }
+
+    const MATCH: &str = r#"
+        domain t {
+            computed me r {
+                type: float64
+                depends_on: [d]
+                fidelity: EXACT
+                effect: |
+                    match d {
+                        3 => 1.0,
+                        4 => 2.0,
+                        _ => 9.0,
+                    }
+                |
+            }
+            me d { type: integer  default: 3 }
+        }
+    "#;
+
+    #[test]
+    fn multi_arm_match_and_wildcard() {
+        // The second numeric arm previously underflowed the stack.
+        assert_eq!(run(MATCH, "r", &[("d", StackValue::I64(3))]).as_f64(), 1.0);
+        assert_eq!(run(MATCH, "r", &[("d", StackValue::I64(4))]).as_f64(), 2.0);
+        assert_eq!(run(MATCH, "r", &[("d", StackValue::I64(7))]).as_f64(), 9.0);
+    }
+
+    const MIXED_PREC: &str = r#"
+        domain t {
+            computed me r {
+                type: float64
+                depends_on: [a, b]
+                fidelity: EXACT
+                effect: |
+                    if a == 1 && b == 2 { self = 1.0 } else { self = 0.0 }
+                |
+            }
+            me a { type: integer  default: 0 }
+            me b { type: integer  default: 0 }
+        }
+    "#;
+
+    #[test]
+    fn mixed_equality_and_logical_precedence() {
+        // Must parse as (a == 1) && (b == 2), not ((a == 1) && b) == 2.
+        assert_eq!(
+            run(MIXED_PREC, "r", &[("a", StackValue::I64(1)), ("b", StackValue::I64(2))]).as_f64(),
+            1.0
+        );
+        assert_eq!(
+            run(MIXED_PREC, "r", &[("a", StackValue::I64(1)), ("b", StackValue::I64(3))]).as_f64(),
+            0.0
+        );
+    }
+}

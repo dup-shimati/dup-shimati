@@ -100,7 +100,8 @@ if_statement = {
 }
 
 then_block = { "{" ~ statement* ~ "}" }
-else_block = { "else" ~ "{" ~ statement* ~ "}" }
+// Allow `else if ...` (a nested if) as well as a braced else block.
+else_block = { "else" ~ (if_statement | "{" ~ statement* ~ "}") }
 
 match_statement = {
     "match" ~ expression ~ "{" ~ match_arm* ~ "}"
@@ -118,13 +119,35 @@ expression_stmt = { expression }
 
 // --- Expressions ---
 
-expression = { comparison }
+expression = { logic_or }
 
-comparison = {
-    addition ~ (comp_op ~ addition)*
+// Precedence tiers, lowest binding first: || < && < ==/!= < </>/<=/>= < in
+// < +/- < */ < unary. Each tier is its own rule so `a == 1 && b == 2` groups
+// as `(a == 1) && (b == 2)` rather than a flat left-to-right chain.
+logic_or = {
+    logic_and ~ (or_op ~ logic_and)*
 }
+or_op = { "||" }
 
-comp_op = { "==" | "!=" | "<=" | ">=" | "<" | ">" | "&&" | "||" | "in" }
+logic_and = {
+    equality ~ (and_op ~ equality)*
+}
+and_op = { "&&" }
+
+equality = {
+    relational ~ (eq_op ~ relational)*
+}
+eq_op = { "==" | "!=" }
+
+relational = {
+    membership ~ (rel_op ~ membership)*
+}
+rel_op = { "<=" | ">=" | "<" | ">" }
+
+membership = {
+    addition ~ (in_op ~ addition)?
+}
+in_op = { "in" }
 
 addition = {
     multiplication ~ (add_op ~ multiplication)*
@@ -139,8 +162,10 @@ multiplication = {
 mul_op = { "*" | "/" }
 
 unary = {
-    ("!" | "-") ~ unary | primary ~ ("as" ~ type_name)?
+    neg_op ~ unary | primary ~ ("as" ~ type_name)?
 }
+
+neg_op = { "!" | "-" }
 
 primary = {
     number | bool_lit | string_lit
