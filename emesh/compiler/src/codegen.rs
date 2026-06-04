@@ -244,9 +244,10 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
             out[jmp_end_idx].operand_usize = Some(out.len());
         }
         ast::Statement::Match { expr, arms } => {
-            compile_expr(expr, out);
-            // For each arm: duplicate value, compare to pattern, jump if match.
-            // Simplified: compile as chained if/else.
+            // Compile as a chain of equality tests. There is no DUP opcode, and
+            // EQ consumes the subject, so each numeric arm re-emits the subject
+            // expression before its comparison. Match subjects are pure ME-value
+            // reads, so re-evaluation has no side effects.
             let mut end_jumps = Vec::new();
             for arm in arms {
                 match &arm.pattern {
@@ -256,6 +257,7 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
                         out.push(InstructionIR::simple("STORE_SELF"));
                     }
                     ast::Pattern::Number(n) => {
+                        compile_expr(expr, out);
                         out.push(InstructionIR::push_f64(*n));
                         out.push(InstructionIR::simple("EQ"));
                         let jmp_idx = out.len();

@@ -329,6 +329,43 @@ fn parse_effect_block(
     Ok(ast::EffectBlock { statements })
 }
 
+/// Parse a `Rule::if_statement` pair, including `else if` chains where the
+/// else block is itself a nested if rather than a braced block.
+fn parse_if_statement(if_pair: pest::iterators::Pair<'_, Rule>) -> Result<ast::Statement, ParseError> {
+    let mut parts = if_pair.into_inner();
+    let cond = parse_expression(next_inner(&mut parts, "if_cond")?)?;
+
+    // Parse then_block.
+    let then_block = next_inner(&mut parts, "then_block")?;
+    let mut then_stmts = Vec::new();
+    for stmt in then_block.into_inner() {
+        if stmt.as_rule() == Rule::statement {
+            then_stmts.push(parse_statement(stmt)?);
+        }
+    }
+
+    // Parse optional else_block: either braced statements or a nested if.
+    let else_stmts = if let Some(else_block) = parts.next() {
+        let mut stmts = Vec::new();
+        for child in else_block.into_inner() {
+            match child.as_rule() {
+                Rule::statement => stmts.push(parse_statement(child)?),
+                Rule::if_statement => stmts.push(parse_if_statement(child)?),
+                _ => {}
+            }
+        }
+        Some(stmts)
+    } else {
+        None
+    };
+
+    Ok(ast::Statement::If {
+        cond,
+        then: then_stmts,
+        else_: else_stmts,
+    })
+}
+
 fn parse_statement(pair: pest::iterators::Pair<'_, Rule>) -> Result<ast::Statement, ParseError> {
     let inner = first_inner(pair, "statement")?;
     match inner.as_rule() {
@@ -342,38 +379,7 @@ fn parse_statement(pair: pest::iterators::Pair<'_, Rule>) -> Result<ast::Stateme
             let expr = parse_expression(first_inner(inner, "assignment")?)?;
             Ok(ast::Statement::Assign { value: expr })
         }
-        Rule::if_statement => {
-            let mut parts = inner.into_inner();
-            let cond = parse_expression(next_inner(&mut parts, "if_cond")?)?;
-
-            // Parse then_block.
-            let then_block = next_inner(&mut parts, "then_block")?;
-            let mut then_stmts = Vec::new();
-            for stmt in then_block.into_inner() {
-                if stmt.as_rule() == Rule::statement {
-                    then_stmts.push(parse_statement(stmt)?);
-                }
-            }
-
-            // Parse optional else_block.
-            let else_stmts = if let Some(else_block) = parts.next() {
-                let mut stmts = Vec::new();
-                for stmt in else_block.into_inner() {
-                    if stmt.as_rule() == Rule::statement {
-                        stmts.push(parse_statement(stmt)?);
-                    }
-                }
-                Some(stmts)
-            } else {
-                None
-            };
-
-            Ok(ast::Statement::If {
-                cond,
-                then: then_stmts,
-                else_: else_stmts,
-            })
-        }
+        Rule::if_statement => parse_if_statement(inner),
         Rule::match_statement => {
             let mut parts = inner.into_inner();
             let expr = parse_expression(next_inner(&mut parts, "match_expr")?)?;
@@ -404,85 +410,70 @@ fn parse_statement(pair: pest::iterators::Pair<'_, Rule>) -> Result<ast::Stateme
 fn parse_expression(pair: pest::iterators::Pair<Rule>) -> Result<ast::Expr, ParseError> {
     // Walk into the expression hierarchy.
     match pair.as_rule() {
-        Rule::expression | Rule::comparison | Rule::addition
+        Rule::expression | Rule::logic_or | Rule::logic_and | Rule::equality
+        | Rule::relational | Rule::membership | Rule::addition
         | Rule::multiplication => {
             let mut inner: Vec<_> = pair.into_inner().collect();
             if inner.len() == 1 {
                 return parse_expression(inner.remove(0));
             }
-            // Binary operation chain: operand op operand op operand...
-            if inner.len() >= 3 {
-                let mut result = parse_expression(inner.remove(0))?;
-                while inner.len() >= 2 {
-                    let op_pair = inner.remove(0);
-                    let right = parse_expression(inner.remove(0))?;
-                    if op_pair.as_str() == "in" {
-                        result = ast::Expr::In {
-                            value: Box::new(result),
-                            set: Box::new(right),
-                        };
-                    } else {
-                        let op = parse_binop(op_pair.as_str());
-                        result = ast::Expr::BinOp {
-                            op,
-                            left: Box::new(result),
-                            right: Box::new(right),
-                        };
-                    }
-                }
-                return Ok(result);
-            }
-            // Should not happen for non-unary rules, but handle gracefully.
-            if inner.len() == 2 {
+            // Left-associative binary chain: operand (op operand)+. Each
+            // precedence tier is its own rule, so this builds correctly nested
+            // BinOp/In nodes. The grammar guarantees an odd child count.
+            let mut result = parse_expression(inner.remove(0))?;
+            while inner.len() >= 2 {
                 let op_pair = inner.remove(0);
                 let right = parse_expression(inner.remove(0))?;
-                let op = parse_binop(op_pair.as_str());
-                return Ok(ast::Expr::BinOp {
-                    op,
-                    left: Box::new(ast::Expr::Literal(ast::Literal::Integer(0))),
-                    right: Box::new(right),
-                });
+                if op_pair.as_str() == "in" {
+                    result = ast::Expr::In {
+                        value: Box::new(result),
+                        set: Box::new(right),
+                    };
+                } else {
+                    let op = parse_binop(op_pair.as_str());
+                    result = ast::Expr::BinOp {
+                        op,
+                        left: Box::new(result),
+                        right: Box::new(right),
+                    };
+                }
             }
-            Err(ParseError::UnexpectedRule {
-                rule: "expression".into(),
-                location: "empty inner".into(),
-            })
+            Ok(result)
         }
         Rule::unary => {
             let mut inner: Vec<_> = pair.into_inner().collect();
             if inner.len() == 1 {
-                let first = inner.remove(0);
-                // Check if the sole child is primary with a cast postfix.
-                return parse_expression(first);
+                // Bare primary (no prefix operator, no cast).
+                return parse_expression(inner.remove(0));
             }
-            // Check for cast postfix: primary ~ type_name
-            if inner.len() == 2 && inner[1].as_rule() == Rule::type_name {
-                let expr = parse_expression(inner.remove(0))?;
-                let target_str = inner[0].as_str();
-                let target = match target_str {
-                    "integer" => ast::MeType::Integer,
-                    "float64" => ast::MeType::Float64,
-                    "boolean" => ast::MeType::Boolean,
-                    _ => ast::MeType::Float64,
-                };
-                return Ok(ast::Expr::Cast {
-                    expr: Box::new(expr),
-                    target,
-                });
-            }
-            // Unary operator: op operand
             if inner.len() == 2 {
-                let op_str = inner[0].as_str();
-                let operand = parse_expression(inner.remove(1))?;
-                let op = if op_str == "!" {
-                    ast::UnaryOp::Not
-                } else {
-                    ast::UnaryOp::Neg
-                };
-                return Ok(ast::Expr::UnaryOp {
-                    op,
-                    operand: Box::new(operand),
-                });
+                // Prefix unary operator: neg_op ~ unary.
+                if inner[0].as_rule() == Rule::neg_op {
+                    let op = if inner[0].as_str() == "!" {
+                        ast::UnaryOp::Not
+                    } else {
+                        ast::UnaryOp::Neg
+                    };
+                    let operand = parse_expression(inner.remove(1))?;
+                    return Ok(ast::Expr::UnaryOp {
+                        op,
+                        operand: Box::new(operand),
+                    });
+                }
+                // Cast postfix: primary ~ type_name.
+                if inner[1].as_rule() == Rule::type_name {
+                    let target = match inner[1].as_str() {
+                        "integer" => ast::MeType::Integer,
+                        "float64" => ast::MeType::Float64,
+                        "boolean" => ast::MeType::Boolean,
+                        _ => ast::MeType::Float64,
+                    };
+                    let expr = parse_expression(inner.remove(0))?;
+                    return Ok(ast::Expr::Cast {
+                        expr: Box::new(expr),
+                        target,
+                    });
+                }
             }
             Err(ParseError::UnexpectedRule {
                 rule: "unary".into(),
@@ -533,9 +524,11 @@ fn parse_expression(pair: pest::iterators::Pair<Rule>) -> Result<ast::Expr, Pars
             // Remaining pairs are the arg_list expressions.
             for arg in parts {
                 match arg.as_rule() {
-                    Rule::expression | Rule::comparison | Rule::addition
-                    | Rule::multiplication | Rule::unary | Rule::primary
-                    | Rule::number | Rule::bool_lit | Rule::string_lit | Rule::ident => {
+                    Rule::expression | Rule::logic_or | Rule::logic_and
+                    | Rule::equality | Rule::relational | Rule::membership
+                    | Rule::addition | Rule::multiplication | Rule::unary
+                    | Rule::primary | Rule::number | Rule::bool_lit
+                    | Rule::string_lit | Rule::ident => {
                         args.push(parse_expression(arg)?);
                     }
                     Rule::arg_list => {
@@ -570,28 +563,18 @@ fn parse_expression(pair: pest::iterators::Pair<Rule>) -> Result<ast::Expr, Pars
 }
 
 fn parse_pattern(pair: pest::iterators::Pair<Rule>) -> Result<ast::Pattern, ParseError> {
+    // The `_` wildcard is a bare grammar literal with no inner pair, so check
+    // it before descending (descending would fail with MissingField).
+    if pair.as_str().trim() == "_" {
+        return Ok(ast::Pattern::Wildcard);
+    }
     let inner = first_inner(pair, "pattern")?;
     match inner.as_rule() {
         Rule::number => {
             let v: f64 = inner.as_str().parse().unwrap_or(0.0);
             Ok(ast::Pattern::Number(v))
         }
-        Rule::ident => {
-            let s = inner.as_str();
-            if s == "_" {
-                Ok(ast::Pattern::Wildcard)
-            } else {
-                Ok(ast::Pattern::Ident(s.to_string()))
-            }
-        }
-        _ => {
-            let s = inner.as_str();
-            if s == "_" {
-                Ok(ast::Pattern::Wildcard)
-            } else {
-                Ok(ast::Pattern::Ident(s.to_string()))
-            }
-        }
+        _ => Ok(ast::Pattern::Ident(inner.as_str().to_string())),
     }
 }
 
