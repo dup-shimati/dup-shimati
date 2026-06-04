@@ -57,7 +57,7 @@ This project implements technical mechanisms that may be relevant to certain com
 
 Mechanisms present in the codebase:
 
-- **Data erasure**: Tombstone + Crystal mechanism (may be relevant to GDPR Article 17 right-to-erasure workflows)
+- **Data minimization**: the append-only WAL stores only the holder's pseudonymous public key and non-personal ME (physics) values; it has no field for names, emails, or similar personal data. There is no erasure mechanism, because the decree chain is append-only and stores no personal data by design. Do not place personal data in decree payloads.
 - **Cryptographic controls**: Algorithm selection informed by NIST SP 800-53 guidelines
 - **Audit logging**: Structured, append-only decree log with integrity chain
 - **Input validation**: Typed ME domains with range constraints

@@ -34,7 +34,6 @@ pub mod snapshot;
 pub mod ffi;
 pub mod error;
 pub mod batch;
-pub mod erasure;
 
 /// Maximum segment file size in bytes (64 MB).
 pub const SEGMENT_MAX_SIZE: u64 = 64 * 1024 * 1024;

@@ -510,7 +510,7 @@ The system is designed for compliance with:
 
 | Standard | How |
 |----------|-----|
-| **GDPR** | Encryption at rest, PII redaction, data minimization. Note: Art. 17 erasure is not implemented (the append-only WAL has only stubbed erasure-range computation, no tombstoning or overwrite). |
+| **GDPR** | Encryption at rest, PII redaction, data minimization. The append-only WAL persists only pseudonymous holder keys and non-personal ME values, so there is no Art. 17 erasure mechanism; do not store personal data in decree payloads. |
 | **NIST 800-53** | Crypto key management (SC-12), protection at rest (SC-28), audit records (AU-3) |
 | **SOC 2** | Logical access control (CC6.1), system monitoring (CC7.2), change management (CC8.1) |
 | **OWASP** | Never log credentials, sanitize user input in logs, structured audit events |

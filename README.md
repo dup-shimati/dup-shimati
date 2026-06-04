@@ -74,7 +74,7 @@ The system implements the following cryptographic mechanisms. These have not bee
 - Zeroization of secret key material on drop
 - PII redaction with structured audit logging
 - Turtle trap honeypot for unauthorized access detection
-- Tombstone + Crystal erasure mechanism
+- Data minimization: the WAL stores only pseudonymous holder keys and non-personal ME values
 
 See [SECURITY.md](SECURITY.md) for cryptographic details and known limitations.
 
