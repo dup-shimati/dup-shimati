@@ -44,9 +44,14 @@ func NewTabletServer(reg *me.Registry) *TabletServer {
 
 // NewPersistentTabletServer creates a server backed by an encrypted Rust WAL.
 // The passphrase unlocks the holder key in keyFile, which is created on first
-// use. Values from earlier runs are replayed into the configuration.
-func NewPersistentTabletServer(reg *me.Registry, walDir, keyFile string, passphrase []byte) (*TabletServer, error) {
-	abzu, err := bridge.AbzuOpenHolder(walDir, keyFile, passphrase)
+// use, with the Argon2 cost in kdf if one is given. Values from earlier runs are
+// replayed into the configuration.
+func NewPersistentTabletServer(reg *me.Registry, walDir, keyFile string, passphrase []byte, kdf ...bridge.KdfParams) (*TabletServer, error) {
+	var cost bridge.KdfParams
+	if len(kdf) > 0 {
+		cost = kdf[0]
+	}
+	abzu, err := bridge.AbzuOpenHolder(walDir, keyFile, passphrase, cost)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open WAL: %w", err)
 	}

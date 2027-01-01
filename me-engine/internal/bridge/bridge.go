@@ -26,7 +26,7 @@ typedef struct ApsuHandle ApsuHandle;
 extern int32_t apsu_open(const char* path, ApsuHandle** out);
 extern int32_t apsu_open_encrypted(const char* path, const uint8_t* key, ApsuHandle** out);
 extern void apsu_close(ApsuHandle* handle);
-extern int32_t apsu_open_holder(const char* path, const char* key_path, const uint8_t* pass, size_t pass_len, ApsuHandle** out);
+extern int32_t apsu_open_holder_with(const char* path, const char* key_path, const uint8_t* pass, size_t pass_len, uint32_t memory_kib, uint32_t iterations, uint32_t lanes, ApsuHandle** out);
 extern int32_t apsu_commit(ApsuHandle* handle, const uint8_t* payload, size_t len);
 extern int32_t apsu_replay_next(ApsuHandle* handle, uint8_t* buf_out, size_t buf_len, size_t* bytes_written);
 extern int32_t apsu_append(ApsuHandle* handle, const uint8_t* decree_bytes, size_t decree_len, uint8_t* hash_out);
@@ -139,9 +139,18 @@ func AbzuOpenEncrypted(path string, key [32]byte) (*AbzuHandle, error) {
 	return &AbzuHandle{ptr: ptr}, nil
 }
 
+// KdfParams is the Argon2id cost of a holder key file.
+type KdfParams struct {
+	MemoryKiB, Iterations, Lanes uint32
+}
+
 // AbzuOpenHolder unlocks (or creates) the holder key and opens the encrypted
-// WAL, verifying that this holder signed every decree in it.
-func AbzuOpenHolder(walDir, keyFile string, passphrase []byte) (*AbzuHandle, error) {
+// WAL, verifying that this holder signed every decree in it. kdf applies only
+// when the key is created; the zero value means the defaults.
+func AbzuOpenHolder(walDir, keyFile string, passphrase []byte, kdf KdfParams) (*AbzuHandle, error) {
+	if kdf == (KdfParams{}) {
+		kdf = KdfParams{MemoryKiB: 131072, Iterations: 3, Lanes: 4}
+	}
 	if len(passphrase) == 0 {
 		return nil, errors.New("empty passphrase")
 	}
@@ -151,8 +160,12 @@ func AbzuOpenHolder(walDir, keyFile string, passphrase []byte) (*AbzuHandle, err
 	defer C.free(unsafe.Pointer(cKey))
 
 	var ptr *C.ApsuHandle
-	rc := C.apsu_open_holder(cDir, cKey,
-		(*C.uint8_t)(unsafe.Pointer(&passphrase[0])), C.size_t(len(passphrase)), &ptr)
+	rc := C.apsu_open_holder_with(cDir, cKey,
+		(*C.uint8_t)(unsafe.Pointer(&passphrase[0])), C.size_t(len(passphrase)),
+		C.uint32_t(kdf.MemoryKiB), C.uint32_t(kdf.Iterations), C.uint32_t(kdf.Lanes), &ptr)
+	if rc == -15 {
+		return nil, errors.New("argon2 settings out of range: memory 65536 to 4194304 KiB, iterations 3 to 64, parallelism 1 to 64")
+	}
 	if rc == -14 {
 		return nil, errors.New("wrong passphrase or missing holder key")
 	}

@@ -29,11 +29,15 @@ Relative paths resolve against the directory you run the command from.
 | `[holder] key_file` | Where the holder key lives. |
 | `[logging]` | `me-engine` logging. |
 | `[grpc]` | The local API. |
+| `[crypto]` Argon2 costs | Cost of protecting a holder key, applied when the key is created. |
 | `[batch] mode`, `[crypto]` algorithm names | Printed by `tablet info` only. |
 
-Every other setting is accepted and has no effect yet. That includes the
-Argon2 cost settings: changing them does not change how the holder key is
-protected. The sections below describe what the other settings are meant for.
+A key file keeps the Argon2 costs it was created with, so changing them later
+does not lock you out and does not re-protect an existing key. Memory must be
+65536 to 4194304 KiB, iterations 3 to 64, parallelism 1 to 64. A key with
+non-default costs needs this version or later to open.
+
+Every other setting is accepted and has no effect yet. The sections below describe what the other settings are meant for.
 
 ---
 

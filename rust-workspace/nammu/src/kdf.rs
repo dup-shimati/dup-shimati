@@ -34,6 +34,38 @@ const ARGON2_M_COST: u32 = 131072; // 128 MB in KiB
 const ARGON2_T_COST: u32 = 3;
 const ARGON2_P_COST: u32 = 4;
 
+/// Argon2id cost settings of one key file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct KdfParams {
+    /// Memory cost in KiB, from 64 MiB to 4 GiB.
+    pub memory_kib: u32,
+    /// Passes over the memory, from 3 to 64.
+    pub iterations: u32,
+    /// Parallel lanes, from 1 to 64.
+    pub lanes: u32,
+}
+
+impl Default for KdfParams {
+    fn default() -> Self {
+        Self { memory_kib: ARGON2_M_COST, iterations: ARGON2_T_COST, lanes: ARGON2_P_COST }
+    }
+}
+
+impl KdfParams {
+    /// Refuse settings that weaken the key or could never finish. The upper
+    /// bounds also cover a key file that someone has edited.
+    pub fn check(&self) -> NammuResult<()> {
+        let ok = (65536..=4 * 1024 * 1024).contains(&self.memory_kib)
+            && (3..=64).contains(&self.iterations)
+            && (1..=64).contains(&self.lanes);
+        if ok {
+            Ok(())
+        } else {
+            Err(NammuError::KdfFailed { reason: format!("Argon2 settings out of range: {self:?}") })
+        }
+    }
+}
+
 /// Derive a 32-byte key from a passphrase and salt using Argon2id.
 ///
 /// The salt should be randomly generated (use `generate_salt`) and
@@ -43,10 +75,20 @@ pub fn derive_key(
     passphrase: &[u8],
     salt: &[u8; SALT_LEN],
 ) -> NammuResult<[u8; DERIVED_KEY_LEN]> {
+    derive_key_with(passphrase, salt, KdfParams::default())
+}
+
+/// `derive_key` with the cost settings of a particular key file.
+pub fn derive_key_with(
+    passphrase: &[u8],
+    salt: &[u8; SALT_LEN],
+    cost: KdfParams,
+) -> NammuResult<[u8; DERIVED_KEY_LEN]> {
+    cost.check()?;
     let params = Params::new(
-        ARGON2_M_COST,
-        ARGON2_T_COST,
-        ARGON2_P_COST,
+        cost.memory_kib,
+        cost.iterations,
+        cost.lanes,
         Some(DERIVED_KEY_LEN),
     ).map_err(|e| NammuError::KdfFailed {
         reason: format!("invalid Argon2 parameters: {}", e),
@@ -96,6 +138,9 @@ pub struct EncryptedKeyStore {
     pub sealed_key: Vec<u8>,
     /// The public key (not encrypted - needed for identification).
     pub public_key: [u8; 32],
+    /// Cost settings, absent when they are the defaults.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kdf: Option<KdfParams>,
 }
 
 impl EncryptedKeyStore {
@@ -104,8 +149,17 @@ impl EncryptedKeyStore {
         keypair: &crate::sign::Keypair,
         passphrase: &[u8],
     ) -> NammuResult<Self> {
+        Self::create_with(keypair, passphrase, KdfParams::default())
+    }
+
+    /// `create` with other cost settings, which the store then records.
+    pub fn create_with(
+        keypair: &crate::sign::Keypair,
+        passphrase: &[u8],
+        params: KdfParams,
+    ) -> NammuResult<Self> {
         let salt = generate_salt()?;
-        let derived = derive_key(passphrase, &salt)?;
+        let derived = derive_key_with(passphrase, &salt, params)?;
         let private_seed = keypair.private_seed();
         let sealed_key = crate::seal::seal(&derived, &private_seed)?;
 
@@ -113,12 +167,18 @@ impl EncryptedKeyStore {
             salt,
             sealed_key,
             public_key: keypair.public_key(),
+            kdf: (params != KdfParams::default()).then_some(params),
         })
+    }
+
+    /// The cost settings this store was sealed with.
+    pub fn params(&self) -> KdfParams {
+        self.kdf.unwrap_or_default()
     }
 
     /// Decrypt the private key and reconstruct the keypair.
     pub fn unlock(&self, passphrase: &[u8]) -> NammuResult<crate::sign::Keypair> {
-        let derived = derive_key(passphrase, &self.salt)?;
+        let derived = derive_key_with(passphrase, &self.salt, self.params())?;
         let private_seed_vec = crate::seal::open(&derived, &self.sealed_key)?;
 
         if private_seed_vec.len() != 32 {
@@ -147,6 +207,43 @@ impl EncryptedKeyStore {
 mod tests {
     use super::*;
     use crate::sign::Keypair;
+
+    const LIGHT: KdfParams = KdfParams { memory_kib: 65536, iterations: 3, lanes: 1 };
+
+    /// Older builds read a three-field record. Default settings must keep it.
+    #[test]
+    fn default_settings_keep_the_old_key_file_layout() {
+        let kp = Keypair::generate().unwrap();
+        let store = EncryptedKeyStore::create(&kp, b"pass").unwrap();
+        let bytes = rmp_serde::to_vec(&store).unwrap();
+        let old: ([u8; SALT_LEN], Vec<u8>, [u8; 32]) = rmp_serde::from_slice(&bytes).unwrap();
+        assert_eq!(old.2, kp.public_key());
+    }
+
+    #[test]
+    fn a_key_file_remembers_its_own_settings() {
+        let kp = Keypair::generate().unwrap();
+        let store = EncryptedKeyStore::create_with(&kp, b"pass", LIGHT).unwrap();
+        let bytes = rmp_serde::to_vec(&store).unwrap();
+        let mut back: EncryptedKeyStore = rmp_serde::from_slice(&bytes).unwrap();
+        assert_eq!(back.params(), LIGHT);
+        assert!(back.unlock(b"pass").is_ok());
+        back.kdf = None;
+        assert!(back.unlock(b"pass").is_err(), "the settings did not reach Argon2");
+    }
+
+    #[test]
+    fn settings_outside_the_range_are_refused() {
+        for params in [
+            KdfParams { memory_kib: 1024, ..LIGHT },
+            KdfParams { memory_kib: u32::MAX, ..LIGHT },
+            KdfParams { iterations: 1, ..LIGHT },
+            KdfParams { iterations: 1000, ..LIGHT },
+            KdfParams { lanes: 0, ..LIGHT },
+        ] {
+            assert!(derive_key_with(b"pass", &[1; SALT_LEN], params).is_err(), "{params:?}");
+        }
+    }
 
     #[test]
     fn derive_key_is_deterministic() {

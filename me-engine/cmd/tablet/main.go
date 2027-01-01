@@ -25,6 +25,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dup-shimati/dup-shimati/me-engine/internal/bridge"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/config"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/me"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/operations"
@@ -60,7 +61,9 @@ func main() {
 		if _, err := os.Stat(cfg.Holder.KeyFile); os.IsNotExist(err) {
 			fmt.Fprintf(os.Stderr, "creating holder key %s, keep this passphrase\n", cfg.Holder.KeyFile)
 		}
-		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass)
+		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass, bridge.KdfParams{
+			MemoryKiB: cfg.Crypto.Argon2MemoryKB, Iterations: cfg.Crypto.Argon2Iterations, Lanes: cfg.Crypto.Argon2Parallelism,
+		})
 		clear(pass)
 		if err != nil {
 			fatal("open tablet: %v", err)

@@ -21,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/dup-shimati/dup-shimati/me-engine/internal/bridge"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/config"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/grpcservice"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/logging"
@@ -88,7 +89,9 @@ func main() {
 	srv := server.NewTabletServer(reg)
 	if pass := []byte(os.Getenv("TABLET_PASSPHRASE")); *headless && len(pass) > 0 {
 		_ = os.Unsetenv("TABLET_PASSPHRASE")
-		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass)
+		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass, bridge.KdfParams{
+			MemoryKiB: cfg.Crypto.Argon2MemoryKB, Iterations: cfg.Crypto.Argon2Iterations, Lanes: cfg.Crypto.Argon2Parallelism,
+		})
 		clear(pass)
 		if err != nil {
 			logger.Error("failed to open the tablet", "error", err)
