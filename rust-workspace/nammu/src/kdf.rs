@@ -241,7 +241,8 @@ mod tests {
             KdfParams { iterations: 1000, ..LIGHT },
             KdfParams { lanes: 0, ..LIGHT },
         ] {
-            assert!(derive_key_with(b"pass", &[1; SALT_LEN], params).is_err(), "{params:?}");
+            let salt = generate_salt().unwrap();
+            assert!(derive_key_with(b"pass", &salt, params).is_err(), "{params:?}");
         }
     }
 
