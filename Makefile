@@ -38,23 +38,15 @@ rust-doc:
 # --- Go ME Engine ---
 
 ME_ENGINE_DIR := me-engine
-CGO_LDFLAGS := -L../$(RUST_TARGET)
-CGO_CFLAGS :=
-
 me-engine: rust
-	cd $(ME_ENGINE_DIR) && \
-		CGO_LDFLAGS="$(CGO_LDFLAGS)" \
-		go build -o me-engine ./cmd/me-engine/
+	cd $(ME_ENGINE_DIR) && go build -o me-engine ./cmd/me-engine/
 
 go-test: rust
-	cd $(ME_ENGINE_DIR) && \
-		CGO_LDFLAGS="$(CGO_LDFLAGS)" \
-		go test ./...
+	cd $(ME_ENGINE_DIR) && go test ./...
+	cd viewport/tui && go test ./...
 
 go-test-cgo: rust
-	cd $(ME_ENGINE_DIR) && \
-		CGO_LDFLAGS="$(CGO_LDFLAGS)" \
-		go test -v ./internal/bridge/ ./internal/server/
+	cd $(ME_ENGINE_DIR) && go test -v ./internal/bridge/ ./internal/server/
 
 # --- Go TUI ---
 
@@ -78,7 +70,7 @@ clean:
 	rm -f $(ME_ENGINE_DIR)/me-engine
 	rm -f $(TUI_DIR)/tablet
 	cd destiny && ./gradlew clean --quiet 2>/dev/null || true
-	cd viewport/compose && gradle clean --quiet 2>/dev/null || true
+	cd viewport/compose && ./gradlew clean --quiet 2>/dev/null || true
 
 # --- Kotlin Destiny Processor ---
 
@@ -94,7 +86,7 @@ kotlin-run:
 # --- Compose Desktop Viewport ---
 
 compose:
-	cd viewport/compose && gradle build --quiet
+	cd viewport/compose && ./gradlew build --quiet
 
 # --- Advanced Testing ---
 
