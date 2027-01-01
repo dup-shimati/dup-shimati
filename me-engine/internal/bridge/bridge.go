@@ -5,11 +5,11 @@ package bridge
 // This file wraps the C ABI functions exported by the nammu Rust crate.
 // All cryptographic operations in the Go layer flow through here.
 //
-// Build requires:
-//   CGO_LDFLAGS="-L../../rust-workspace/target/release -lnammu -lapsu -lm -ldl -lpthread"
+// Build the Rust workspace first with cargo build --release. The linker
+// flags below find it without environment variables.
 
 /*
-#cgo LDFLAGS: -L../../rust-workspace/target/release -lnammu -lapsu -lm -ldl -lpthread
+#cgo LDFLAGS: -L${SRCDIR}/../../../rust-workspace/target/release -Wl,-rpath,${SRCDIR}/../../../rust-workspace/target/release -lnammu -lapsu -lm -ldl -lpthread
 #include <stdint.h>
 #include <stdlib.h>
 
