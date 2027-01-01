@@ -1,0 +1,81 @@
+// Constructs whose compiled form the engine must execute correctly.
+domain semantics {
+  me x { type: float64  default: 0.0 }
+  me n { type: integer  default: 3 }
+  me flag { type: boolean  default: false }
+
+  computed me else_if {
+    type: float64
+    depends_on: [x]
+    effect: |
+      if x > 2 { self = 1.0 }
+      else if x > 1 { self = 2.0 }
+      else { self = 3.0 }
+    |
+    fidelity: EXACT
+  }
+
+  computed me not_flag {
+    type: boolean
+    depends_on: [flag]
+    effect: | self = !flag |
+    fidelity: EXACT
+  }
+
+  computed me negated {
+    type: float64
+    depends_on: [x]
+    effect: | self = -x |
+    fidelity: EXACT
+  }
+
+  computed me matched {
+    type: float64
+    depends_on: [n]
+    effect: |
+      match n {
+        3 => 1.0,
+        4 => 2.0,
+        _ => 9.0,
+      }
+    |
+    fidelity: EXACT
+  }
+
+  computed me wildcard_first {
+    type: float64
+    depends_on: [n]
+    effect: |
+      match n {
+        _ => 1.0,
+        3 => 2.0,
+      }
+    |
+    fidelity: EXACT
+  }
+
+  // (n == 1) && (x == 2), not ((n == 1) && x) == 2
+  computed me precedence {
+    type: float64
+    depends_on: [n, x]
+    effect: |
+      if n == 1 && x == 2 { self = 1.0 } else { self = 0.0 }
+    |
+    fidelity: EXACT
+  }
+
+  computed me scoped_let {
+    type: float64
+    depends_on: [x]
+    effect: |
+      let a = x + 1.0
+      if x > 0 {
+        let a = a * 10.0
+        self = a
+      } else {
+        self = a
+      }
+    |
+    fidelity: EXACT
+  }
+}

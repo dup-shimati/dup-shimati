@@ -1,0 +1,926 @@
+{
+  "domains": [
+    {
+      "name": "semantics",
+      "me_defs": [
+        {
+          "id": "x",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": 0.0,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "n",
+          "type": "integer",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": 3,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "flag",
+          "type": "boolean",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": false,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "else_if",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "x"
+          ],
+          "fidelity": "EXACT",
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "x",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 2,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 14
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "x",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 1,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 11
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 3.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 13
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 2.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 16
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "not_flag",
+          "type": "boolean",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "flag"
+          ],
+          "fidelity": "EXACT",
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "flag",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NOT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "negated",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "x"
+          ],
+          "fidelity": "EXACT",
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "x",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": -1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "MUL",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "matched",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "n"
+          ],
+          "fidelity": "EXACT",
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "n",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 3.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 5
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 8
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 19
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "n",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 4.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 13
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 16
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 2.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 19
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 9.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 19
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "wildcard_first",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "n"
+          ],
+          "fidelity": "EXACT",
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 11
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "n",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 3.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 8
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 11
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 2.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 11
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "precedence",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "n",
+            "x"
+          ],
+          "fidelity": "EXACT",
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "n",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 1,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "x",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 2,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 11
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 13
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "scoped_let",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "x"
+          ],
+          "fidelity": "EXACT",
+          "description": null,
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "x",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 0,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 9
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "x",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 15
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "x",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 10.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "MUL",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        }
+      ],
+      "constraints": []
+    }
+  ]
+}
