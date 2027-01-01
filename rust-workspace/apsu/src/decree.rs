@@ -127,64 +127,114 @@ impl DecreeType {
 #[repr(u8)]
 pub enum Operation {
     // Creation (1-5)
+    /// Initialize new configuration.
     Marduk = 1,
+    /// Clone configuration with mods.
     Marukka = 2,
+    /// Merge two configurations.
     Marutukku = 3,
+    /// Bind config to domain.
     Lugaldimmerankia = 4,
+    /// Set as active baseline.
     Nari = 5,
     // State (6-10)
+    /// Set single ME value.
     Asaru = 6,
+    /// Set multiple ME values.
     Asarualim = 7,
+    /// Conditional set (CAS).
     Asarualimnunna = 8,
+    /// Read state at gate level.
     Namtillaku = 9,
+    /// Query ME history.
     Namru = 10,
     // Traversal (11-15)
+    /// Descend one gate.
     Asare = 11,
+    /// Ascend one gate.
     Neberu = 12,
+    /// Jump to gate level.
     Tutu = 13,
+    /// View all gate levels.
     Ziukkinna = 14,
+    /// Lock gate position.
     Ziku = 15,
     // Generative (16-20)
+    /// Trigger Tiamat exploration.
     Agaku = 16,
+    /// Adjust temperature.
     Shazu = 17,
+    /// Promote candidate to decree.
     Zisi = 18,
+    /// Reject candidate.
     Suhrim = 19,
+    /// Reset Tiamat population.
     Suhgurim = 20,
     // Destiny (21-25)
+    /// Compute destiny for current config.
     Zahrim = 21,
+    /// Compute destiny for hypothetical.
     Zahgurim = 22,
+    /// Compare two destinies.
     Enbilulu = 23,
+    /// Sensitivity analysis.
     Epadun = 24,
+    /// Stream destiny updates.
     Gugal = 25,
     // Authority (26-30)
+    /// Claim the Tablet.
     Hegal = 26,
+    /// Transfer authority.
     Sirsir = 27,
+    /// Grant read permission.
     Gilma = 28,
+    /// Revoke permission.
     Agilma = 29,
+    /// Query authority state.
     Zulum = 30,
     // Integrity (31-35)
+    /// Create snapshot.
     Mummu = 31,
+    /// Rollback to snapshot.
     Gishnumunab = 32,
+    /// Verify chain integrity.
     Lugalabdubur = 33,
+    /// Export decree range.
     Pagalguenna = 34,
+    /// Import decree range.
     Lugaldurmah = 35,
     // Defense (36-40)
+    /// Activate turtle trap.
     Aranunna = 36,
+    /// Deactivate turtle trap.
     Dumuduku = 37,
+    /// Detect unauthorized access.
     Lugallanna = 38,
+    /// Quarantine suspicious decree.
     Lugalugga = 39,
+    /// Destroy sandboxed fork.
     Irkingu = 40,
     // Meta (41-45)
+    /// Register new ME definition.
     Kinma = 41,
+    /// Deregister ME definition.
     Esiskur = 42,
+    /// Hot-reload ME engine.
     Gibil = 43,
+    /// System health check.
     Addu = 44,
+    /// Emit system event.
     Asharu = 45,
     // Transcendence (46-50)
+    /// Cross-domain transfer.
     EnbilululEpadun = 46,
+    /// Revive dead Tablet.
     Revival = 47,
+    /// Enumerate all active ME.
     SirsirMe = 48,
+    /// Seal config as immutable.
     Gil = 49,
+    /// Full system state hash.
     Mesharu = 50,
 }
 
@@ -317,6 +367,7 @@ pub struct Decree {
 
     /// Specification version at time of creation.
     pub spec_major: u16,
+    /// Minor part of the specification version.
     pub spec_minor: u16,
 
     /// The named operation (for Standard decrees).
@@ -421,6 +472,7 @@ pub struct SegmentHeader {
     pub magic: [u8; 4],
     /// Specification version
     pub spec_major: u16,
+    /// Minor part of the specification version.
     pub spec_minor: u16,
     /// Segment sequence number (0-indexed)
     pub segment_number: u32,

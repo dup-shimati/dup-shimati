@@ -179,8 +179,11 @@ impl<T> fmt::Display for Redacted<T> {
 pub enum AuditEvent {
     /// Decree appended to WAL.
     DecreeAppended {
+        /// Position in the chain.
         sequence: u64,
+        /// Kind of decree.
         decree_type: String,
+        /// Named Operation, if any.
         operation: Option<String>,
         /// Redacted hash (first/last byte only).
         hash_fingerprint: String,
@@ -189,49 +192,67 @@ pub enum AuditEvent {
     HolderClaimed {
         /// Redacted public key fingerprint.
         key_fingerprint: String,
+        /// Score of the proof of understanding.
         challenge_score: f64,
     },
     /// Unauthorized access detected (turtle trap).
     UnauthorizedAccess {
         /// Redacted intruder key fingerprint.
         intruder_fingerprint: Option<String>,
+        /// Sequence where the decoy fork begins.
         fork_sequence: u64,
     },
     /// Crystal created (nam-shub metabolic cycle).
     CrystalCreated {
+        /// Last sequence the Crystal covers.
         at_sequence: u64,
+        /// Number of ME captured.
         me_count: usize,
+        /// Number of lineages captured.
         lineage_count: usize,
     },
     /// WAL recovery completed.
     WalRecovered {
+        /// Decrees read.
         decree_count: u64,
+        /// Segment files read.
         segment_count: usize,
+        /// Barriers found.
         barrier_count: usize,
     },
     /// Snapshot created.
     SnapshotCreated {
+        /// Sequence of the snapshot.
         at_sequence: u64,
     },
     /// Rollback performed.
     RollbackPerformed {
+        /// Sequence before the rollback.
         from_sequence: u64,
+        /// Sequence restored.
         to_sequence: u64,
     },
     /// Death decree issued.
     TabletDeath {
+        /// Sequence of the death decree.
         at_sequence: u64,
+        /// Why the Tablet ended.
         reason: String,
     },
     /// Integrity check failed.
     IntegrityViolation {
+        /// Where the check failed.
         component: String,
+        /// What failed.
         description: String,
     },
     /// Crypto health warning.
     CryptoHealthWarning {
+        /// Algorithm concerned.
         algorithm: String,
+        /// Years in use.
         age_years: f64,
+        /// Health classification.
         status: String,
     },
 }

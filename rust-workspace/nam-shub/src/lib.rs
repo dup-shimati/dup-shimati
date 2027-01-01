@@ -147,6 +147,7 @@ pub struct Crystal {
     pub retention: RetentionSpec,
     /// Specification version at Crystal creation.
     pub spec_major: u16,
+    /// Minor part of the specification version.
     pub spec_minor: u16,
     /// Timestamp of Crystal creation (unix nanos).
     pub created_at: u64,
@@ -333,7 +334,7 @@ pub struct DistillationResult {
     pub decrees_scanned: u64,
     /// Sequence of the last decree scanned.
     pub last_sequence: u64,
-    /// Hash of the last decree scanned.
+    /// BLAKE3 of `last_sequence`. It does not cover the decree itself.
     pub last_hash: [u8; 32],
 }
 
@@ -362,7 +363,6 @@ pub fn distill(
     };
     let mut total_viable = 0u64;
     let mut last_seq = 0u64;
-    let mut last_hash = [0u8; 32];
 
     for (seq, ts, payload) in payloads {
         last_seq = *seq;
@@ -411,7 +411,7 @@ pub fn distill(
 
     // Compute last hash from last sequence
     let seq_bytes = last_seq.to_le_bytes();
-    last_hash = nammu::hash::hash(&seq_bytes);
+    let last_hash = nammu::hash::hash(&seq_bytes);
 
     // Compress lineages per retention spec
     let resolution_nanos = retention.me_lineage_resolution_secs.saturating_mul(1_000_000_000);

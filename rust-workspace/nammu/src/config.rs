@@ -4,6 +4,9 @@
 //!
 //! The configuration file is optional. If not provided, all
 //! defaults from this module are used.
+//!
+//! No crate in this workspace reads these settings yet. The Go engine parses
+//! the file itself.
 
 use std::path::{Path, PathBuf};
 use serde::{Serialize, Deserialize};
@@ -11,35 +14,49 @@ use serde::{Serialize, Deserialize};
 /// Top-level configuration.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TabletConfig {
+    /// `[tablet]`: identity and spec version.
     #[serde(default)]
     pub tablet: TabletSection,
+    /// `[storage]`: data directories and size limits.
     #[serde(default)]
     pub storage: StorageSection,
+    /// `[batch]`: fsync batching.
     #[serde(default)]
     pub batch: BatchSection,
+    /// `[holder]`: key file and dormancy.
     #[serde(default)]
     pub holder: HolderSection,
+    /// `[crypto]`: algorithm names and KDF cost.
     #[serde(default)]
     pub crypto: CryptoSection,
+    /// `[exploration]`: search parameters.
     #[serde(default)]
     pub exploration: ExplorationSection,
+    /// `[observation]`: health check intervals and snapshot triggers.
     #[serde(default)]
     pub observation: ObservationSection,
+    /// `[logging]`: level, format and redaction.
     #[serde(default)]
     pub logging: LoggingSection,
+    /// `[grpc]`: API socket.
     #[serde(default)]
     pub grpc: GrpcSection,
+    /// `[tui]`: terminal interface.
     #[serde(default)]
     pub tui: TuiSection,
 }
 
 
+/// The `[tablet]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TabletSection {
+    /// Name of this Tablet.
     #[serde(default = "default_tablet_name")]
     pub name: String,
+    /// Major specification version.
     #[serde(default = "default_spec_major")]
     pub spec_major: u16,
+    /// Minor specification version.
     #[serde(default)]
     pub spec_minor: u16,
 }
@@ -50,16 +67,22 @@ impl Default for TabletSection {
     }
 }
 
+/// The `[storage]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StorageSection {
+    /// Directory of the decree log.
     #[serde(default = "default_wal_dir")]
     pub wal_dir: PathBuf,
+    /// Directory for archived log segments.
     #[serde(default = "default_archive_dir")]
     pub archive_dir: PathBuf,
+    /// Directory for Crystal snapshots.
     #[serde(default = "default_crystal_dir")]
     pub crystal_dir: PathBuf,
+    /// Largest log segment, in bytes.
     #[serde(default = "default_segment_max")]
     pub segment_max_bytes: u64,
+    /// Largest decree payload, in bytes.
     #[serde(default = "default_max_payload")]
     pub max_payload_bytes: u32,
 }
@@ -76,11 +99,15 @@ impl Default for StorageSection {
     }
 }
 
+/// The `[batch]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BatchSection {
+    /// `default`, `paranoid` or `throughput`.
     #[serde(default = "default_batch_mode")]
     pub mode: String,
+    /// Decrees per sync, overriding the mode.
     pub max_batch_size: Option<usize>,
+    /// Milliseconds between syncs, overriding the mode.
     pub max_batch_timeout_ms: Option<u64>,
 }
 
@@ -90,10 +117,13 @@ impl Default for BatchSection {
     }
 }
 
+/// The `[holder]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HolderSection {
+    /// Path of the encrypted private key.
     #[serde(default = "default_key_file")]
     pub key_file: PathBuf,
+    /// Days of absence before dormancy begins.
     #[serde(default = "default_absence_threshold")]
     pub absence_threshold_days: u64,
 }
@@ -104,20 +134,28 @@ impl Default for HolderSection {
     }
 }
 
+/// The `[crypto]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CryptoSection {
+    /// Hash algorithm name.
     #[serde(default = "default_hash_algo")]
     pub hash_algorithm: String,
+    /// Signature algorithm name.
     #[serde(default = "default_sig_algo")]
     pub signature_algorithm: String,
+    /// Authenticated encryption algorithm name.
     #[serde(default = "default_aead_algo")]
     pub aead_algorithm: String,
+    /// Key derivation algorithm name.
     #[serde(default = "default_kdf_algo")]
     pub kdf_algorithm: String,
+    /// Argon2 memory cost, in KiB.
     #[serde(default = "default_argon2_mem")]
     pub argon2_memory_kb: u32,
+    /// Argon2 iteration count.
     #[serde(default = "default_argon2_iter")]
     pub argon2_iterations: u32,
+    /// Argon2 lane count.
     #[serde(default = "default_argon2_par")]
     pub argon2_parallelism: u32,
 }
@@ -136,16 +174,22 @@ impl Default for CryptoSection {
     }
 }
 
+/// The `[exploration]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExplorationSection {
+    /// Starting temperature in [0, 1]. 0 explores, 1 exploits.
     #[serde(default = "default_temperature")]
     pub initial_temperature: f64,
+    /// Me-lam value to hold.
     #[serde(default = "default_temperature")]
     pub melam_target: f64,
+    /// UCB1 exploration constant.
     #[serde(default = "default_ucb1")]
     pub ucb1_constant: f64,
+    /// Largest population.
     #[serde(default = "default_pop_size")]
     pub max_population: usize,
+    /// Most candidates per batch.
     #[serde(default = "default_batch_cands")]
     pub max_batch_candidates: usize,
 }
@@ -162,16 +206,22 @@ impl Default for ExplorationSection {
     }
 }
 
+/// The `[observation]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ObservationSection {
+    /// Seconds between light health checks.
     #[serde(default = "default_heartbeat")]
     pub heartbeat_interval_secs: u64,
+    /// Seconds between fuller checks.
     #[serde(default = "default_breath")]
     pub breath_interval_secs: u64,
+    /// Hours between full assessments.
     #[serde(default = "default_dream")]
     pub dream_interval_hours: u64,
+    /// Storage use in [0, 1] that triggers a Crystal.
     #[serde(default = "default_storage_pressure")]
     pub storage_pressure_threshold: f64,
+    /// Startup time in milliseconds that triggers a Crystal.
     #[serde(default = "default_cold_start")]
     pub cold_start_threshold_ms: u64,
 }
@@ -188,14 +238,19 @@ impl Default for ObservationSection {
     }
 }
 
+/// The `[logging]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LoggingSection {
+    /// `error`, `warn`, `info`, `debug` or `trace`.
     #[serde(default = "default_log_level")]
     pub level: String,
+    /// `json` or `pretty`.
     #[serde(default = "default_log_format")]
     pub format: String,
+    /// Log file path. Empty means stderr only.
     #[serde(default)]
     pub file: String,
+    /// Whether to redact sensitive values.
     #[serde(default = "default_true")]
     pub redact_sensitive: bool,
 }
@@ -211,10 +266,13 @@ impl Default for LoggingSection {
     }
 }
 
+/// The `[grpc]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GrpcSection {
+    /// Unix socket address of the API. Empty disables it.
     #[serde(default)]
     pub listen_addr: String,
+    /// Largest message, in bytes.
     #[serde(default = "default_grpc_max_msg")]
     pub max_message_bytes: u32,
 }
@@ -225,12 +283,16 @@ impl Default for GrpcSection {
     }
 }
 
+/// The `[tui]` section.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TuiSection {
+    /// Color theme name.
     #[serde(default = "default_theme")]
     pub theme: String,
+    /// Whether to show fidelity tags.
     #[serde(default = "default_true")]
     pub show_fidelity: bool,
+    /// Gate level at startup.
     #[serde(default)]
     pub default_gate: u8,
 }
