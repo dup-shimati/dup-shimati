@@ -34,6 +34,10 @@ jobs:
       - name: Clippy
         working-directory: rust-workspace
         run: cargo clippy -- -D clippy::all -D unused_imports
+      # Matches rust-version in rust-workspace/Cargo.toml.
+      - name: Check on the minimum Rust version
+        working-directory: rust-workspace
+        run: rustup toolchain install 1.88 --profile minimal && cargo +1.88 check --all-targets
 
   emesh:
     name: Emesh Compiler
