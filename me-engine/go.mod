@@ -6,4 +6,4 @@ go 1.24
 // Build: cd ../rust-workspace && cargo build --release
 // Then set CGO_LDFLAGS="-L../rust-workspace/target/release"
 
-require github.com/BurntSushi/toml v1.5.0
+require github.com/BurntSushi/toml v1.6.0
