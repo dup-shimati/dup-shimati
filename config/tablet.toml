@@ -1,10 +1,11 @@
 # Dup Shimati - Tablet Configuration
 # ====================================
 #
-# Copy this file to $HOME/.config/dup-shimati/tablet.toml
-# or specify with --config flag.
+# Copy this file to tablet.toml in the directory you run from, or pass it to
+# me-engine with --config. Relative paths resolve against that directory.
 #
-# All paths are relative to this file's directory unless absolute.
+# Several settings have no effect yet, including the Argon2 cost. See
+# docs/configuration-guide.md for what the engine reads.
 
 [tablet]
 # Human-readable name for this Tablet instance.

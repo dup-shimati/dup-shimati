@@ -218,10 +218,10 @@ The Tablet reads its configuration from `tablet.toml`. Copy the default
 config to get started:
 
 ```bash
-cp config/tablet.toml ~/.config/dup-shimati/tablet.toml
+cp config/tablet.toml tablet.toml
 ```
 
-Or place it in your working directory. Key settings to customize:
+Run the programs from that directory. Key settings to customize:
 
 ```toml
 [tablet]
