@@ -26,6 +26,10 @@ use crate::error::ApsuError;
 /// Opaque WAL handle for FFI.
 pub struct ApsuHandle {
     wal: Wal,
+    /// Signing key, present only for handles from `apsu_open_holder`.
+    holder: Option<nammu::sign::Keypair>,
+    /// Exclusive lock on the WAL directory, released when the handle drops.
+    _lock: Option<std::fs::File>,
 }
 
 /// Convert ApsuError to FFI error code.
@@ -66,7 +70,7 @@ pub unsafe extern "C" fn apsu_open(
 
     match Wal::open(path_str) {
         Ok(wal) => {
-            let handle = Box::new(ApsuHandle { wal });
+            let handle = Box::new(ApsuHandle { wal, holder: None, _lock: None });
             unsafe { *out = Box::into_raw(handle) };
             0
         }
@@ -106,7 +110,7 @@ pub unsafe extern "C" fn apsu_open_encrypted(
 
     match Wal::open_encrypted(path_str, *key_arr) {
         Ok(wal) => {
-            let handle = Box::new(ApsuHandle { wal });
+            let handle = Box::new(ApsuHandle { wal, holder: None, _lock: None });
             unsafe { *out = Box::into_raw(handle) };
             0
         }
@@ -281,5 +285,148 @@ pub unsafe extern "C" fn apsu_decree_count(
     }
     let h = unsafe { &*handle };
     unsafe { *out = h.wal.decree_count() };
+    0
+}
+
+/// Unlock (or create on an empty WAL) the holder key, then open the encrypted
+/// WAL and verify that this holder signed every decree in it.
+///
+/// Returns 0 on success, -14 if the key cannot be created or unlocked.
+///
+/// # Safety
+/// `path` and `key_path` must be valid C strings, `pass` -> `pass_len`
+/// readable bytes, `out` a valid `*mut ApsuHandle` location.
+#[no_mangle]
+pub unsafe extern "C" fn apsu_open_holder(
+    path: *const std::os::raw::c_char,
+    key_path: *const std::os::raw::c_char,
+    pass: *const u8,
+    pass_len: usize,
+    out: *mut *mut ApsuHandle,
+) -> i32 {
+    if path.is_null() || key_path.is_null() || pass.is_null() || out.is_null() {
+        return -11;
+    }
+    let (Ok(path), Ok(key_path)) = (
+        unsafe { CStr::from_ptr(path) }.to_str(),
+        unsafe { CStr::from_ptr(key_path) }.to_str(),
+    ) else {
+        return -12;
+    };
+    let pass = unsafe { slice::from_raw_parts(pass, pass_len) };
+
+    match open_holder(path.as_ref(), key_path.as_ref(), pass) {
+        Ok(handle) => {
+            unsafe { *out = Box::into_raw(Box::new(handle)) };
+            0
+        }
+        Err(code) => code,
+    }
+}
+
+fn open_holder(
+    path: &std::path::Path,
+    key_path: &std::path::Path,
+    pass: &[u8],
+) -> Result<ApsuHandle, i32> {
+    use nammu::holder;
+    const KEY_ERROR: i32 = -14;
+
+    if pass.is_empty() {
+        return Err(KEY_ERROR);
+    }
+    // Taken before key creation, so two first runs cannot both make a key.
+    let lock = lock_dir(path).map_err(|_| -1)?;
+    if !key_path.exists() {
+        // A new key cannot read an existing WAL, so never create one for it.
+        if path.join("segment_000000.wal").exists() {
+            return Err(KEY_ERROR);
+        }
+        holder::key_generate(pass, key_path).map_err(|_| KEY_ERROR)?;
+    }
+    // Keypair and salt must come from the same read of the key file.
+    let store = std::fs::read(key_path).map_err(|_| KEY_ERROR)?;
+    let store: nammu::kdf::EncryptedKeyStore =
+        rmp_serde::from_slice(&store).map_err(|_| KEY_ERROR)?;
+    let keypair = store.unlock(pass).map_err(|_| KEY_ERROR)?;
+    let seal_key = zeroize::Zeroizing::new(
+        holder::derive_seal_key(pass, &store.salt).map_err(|_| KEY_ERROR)?,
+    );
+    let wal = Wal::open_authored(path, *seal_key, keypair.public_key())
+        .map_err(|e| error_to_code(&e))?;
+    Ok(ApsuHandle { wal, holder: Some(keypair), _lock: Some(lock) })
+}
+
+fn lock_dir(dir: &std::path::Path) -> std::io::Result<std::fs::File> {
+    std::fs::create_dir_all(dir)?;
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("LOCK"))?;
+    #[cfg(unix)]
+    {
+        use std::os::fd::AsRawFd;
+        // SAFETY: the descriptor is open for the duration of the call.
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+    }
+    Ok(file)
+}
+
+/// Sign `payload` with the holder key and append it as an ASARU decree.
+///
+/// # Safety
+/// `handle` must be valid, `payload` -> `len` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn apsu_commit(
+    handle: *mut ApsuHandle,
+    payload: *const u8,
+    len: usize,
+) -> i32 {
+    if handle.is_null() || payload.is_null() {
+        return -11;
+    }
+    let h = unsafe { &mut *handle };
+    let Some(ref holder) = h.holder else {
+        return -6;
+    };
+    let payload = unsafe { slice::from_raw_parts(payload, len) }.to_vec();
+    match h.wal.commit(holder, payload) {
+        Ok(_) => 0,
+        Err(ref e) => error_to_code(e),
+    }
+}
+
+/// Pop the next replayed payload, oldest first.
+///
+/// Returns 0 with the payload in `buf_out`, 1 when none are left, or
+/// -13 if the buffer is too small.
+///
+/// # Safety
+/// `handle` must be valid, `buf_out` -> `buf_len` writable bytes,
+/// `bytes_written` a valid usize location.
+#[no_mangle]
+pub unsafe extern "C" fn apsu_replay_next(
+    handle: *mut ApsuHandle,
+    buf_out: *mut u8,
+    buf_len: usize,
+    bytes_written: *mut usize,
+) -> i32 {
+    if handle.is_null() || buf_out.is_null() || bytes_written.is_null() {
+        return -11;
+    }
+    let h = unsafe { &mut *handle };
+    let Some(next) = h.wal.replay.front() else {
+        return 1;
+    };
+    if next.len() > buf_len {
+        return -13;
+    }
+    unsafe {
+        slice::from_raw_parts_mut(buf_out, next.len()).copy_from_slice(next);
+        *bytes_written = next.len();
+    }
+    h.wal.replay.pop_front();
     0
 }

@@ -72,6 +72,11 @@ pub struct Wal {
     /// Optional encryption key for at-rest encryption.
     /// When Some, all payloads are sealed with XChaCha20-Poly1305.
     seal_key: Option<[u8; 32]>,
+    /// When Some, recovery requires every decree to be signed by this holder
+    /// and chained to its predecessor, and collects payloads for replay.
+    author: Option<[u8; 32]>,
+    /// Decree payloads collected during an authored recovery.
+    pub(crate) replay: std::collections::VecDeque<Vec<u8>>,
 }
 
 impl Drop for Wal {
@@ -111,6 +116,8 @@ impl Wal {
             is_dead: false,
             max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
             seal_key: None,
+            author: None,
+            replay: Default::default(),
         };
 
         // Scan existing segments to recover state
@@ -144,10 +151,65 @@ impl Wal {
             is_dead: false,
             max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
             seal_key: Some(key),
+            author: None,
+            replay: Default::default(),
         };
 
         wal.recover()?;
         Ok(wal)
+    }
+
+    /// Open an encrypted WAL that only this holder may have written.
+    ///
+    /// Fails if any recovered decree has another signer, a bad signature or
+    /// a broken chain link. Truncating whole trailing records stays undetected.
+    pub fn open_authored(
+        data_dir: impl AsRef<Path>,
+        key: [u8; 32],
+        author: [u8; 32],
+    ) -> ApsuResult<Self> {
+        let data_dir = data_dir.as_ref().to_path_buf();
+        fs::create_dir_all(&data_dir)?;
+
+        let mut wal = Self {
+            data_dir,
+            current_segment: 0,
+            file_handle: None,
+            writer: None,
+            segment_offset: 0,
+            next_sequence: 0,
+            last_hash: None,
+            barriers: Vec::new(),
+            is_dead: false,
+            max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
+            seal_key: Some(key),
+            author: Some(author),
+            replay: Default::default(),
+        };
+
+        wal.recover()?;
+        Ok(wal)
+    }
+
+    /// Sign and append a Standard ASARU decree holding `payload`.
+    pub fn commit(&mut self, holder: &nammu::sign::Keypair, payload: Vec<u8>) -> ApsuResult<hash::Hash> {
+        let timestamp_nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as u64);
+        let mut decree = Decree {
+            sequence: self.next_sequence,
+            timestamp_nanos,
+            decree_type: DecreeType::Standard,
+            spec_major: 1,
+            spec_minor: 0,
+            operation: Some(crate::decree::Operation::Asaru),
+            parent_hash: self.last_hash,
+            holder_key: holder.public_key(),
+            payload,
+            signature: [0; 64],
+        };
+        decree.signature = holder.sign(&decree.signable_bytes());
+        self.append(&decree)
     }
 
     /// Check if the WAL is using encryption.
@@ -447,6 +509,28 @@ impl Wal {
         self.data_dir.join(format!("segment_{:06}.wal", segment_num))
     }
 
+    /// Copy a segment to a new `.torn` file, never replacing an earlier one.
+    fn backup_segment(&self, path: &Path) -> ApsuResult<PathBuf> {
+        let mut n = 0u32;
+        loop {
+            let backup = path.with_extension(match n {
+                0 => "wal.torn".to_string(),
+                _ => format!("wal.torn.{n}"),
+            });
+            match OpenOptions::new().write(true).create_new(true).open(&backup) {
+                Ok(mut file) => {
+                    io::copy(&mut File::open(path)?, &mut file)?;
+                    file.sync_all()?;
+                    #[cfg(unix)]
+                    File::open(&self.data_dir)?.sync_all()?;
+                    return Ok(backup);
+                }
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => n += 1,
+                Err(e) => return Err(e.into()),
+            }
+        }
+    }
+
     fn rotate_segment(&mut self) -> ApsuResult<()> {
         // Flush and sync current writer
         if let Some(ref mut w) = self.writer {
@@ -506,7 +590,18 @@ impl Wal {
         }
         segments.sort();
 
+        // A crash while creating a segment leaves a short header and no records.
+        if let Some(&last) = segments.last() {
+            let path = self.segment_path(last);
+            if fs::metadata(&path)?.len() < SegmentHeader::SIZE as u64 {
+                fs::remove_file(&path)?;
+                segments.pop();
+                self.current_segment = last.saturating_sub(1);
+            }
+        }
+
         if segments.is_empty() {
+            self.current_segment = 0;
             return Ok(());
         }
 
@@ -530,6 +625,9 @@ impl Wal {
         // bytes after the leftover garbage and later recoveries silently drop
         // every decree written after it.
         let mut corrupt_tail = false;
+        // Set only for an incomplete record at the end of the last segment,
+        // the one shape a crash during append leaves behind.
+        let mut torn = false;
         'replay: for &seg_num in &segments {
             let path = self.segment_path(seg_num);
             let file = File::open(&path)?;
@@ -571,6 +669,7 @@ impl Wal {
                                     seg_num, self.segment_offset
                                 );
                                 corrupt_tail = true;
+                                torn = Some(&seg_num) == segments.last();
                                 break 'replay;
                             }
                             Err(e) => return Err(e.into()),
@@ -637,17 +736,17 @@ impl Wal {
                 };
 
                 // Deserialize decree
-                let decree: Decree = match rmp_serde::from_slice(&plaintext) {
-                    Ok(d) => d,
-                    Err(e) => {
-                        tracing::error!(
-                            "decode error during recovery in segment {}: {}",
-                            seg_num, e
-                        );
-                        corrupt_tail = true;
-                        break 'replay;
+                // The CRC already matched, so this is not a torn write: a
+                // wrong or missing key, or a newer format. Fail without
+                // truncating.
+                let decree: Decree = rmp_serde::from_slice(&plaintext).map_err(|_| {
+                    ApsuError::CryptoError {
+                        reason: format!(
+                            "cannot read an intact record in segment {} (wrong or missing key?)",
+                            seg_num
+                        ),
                     }
-                };
+                })?;
 
                 // C-1 FIX: Verify the hash chain during recovery.
                 // The stored hash must match the RECOMPUTED hash from
@@ -678,6 +777,20 @@ impl Wal {
                     }
                 }
 
+                if let Some(author) = self.author {
+                    if decree.holder_key != author || !decree.verify_signature() {
+                        return Err(ApsuError::Unauthorized { sequence: decree.sequence });
+                    }
+                    if decree.sequence != self.next_sequence || decree.parent_hash != self.last_hash {
+                        return Err(ApsuError::ChainBreak { sequence: decree.sequence });
+                    }
+                    if decree.decree_type == DecreeType::Standard
+                        && decree.operation == Some(crate::decree::Operation::Asaru)
+                    {
+                        self.replay.push_back(decree.payload.clone());
+                    }
+                }
+
                 self.next_sequence = decree.sequence + 1;
                 self.last_hash = Some(recomputed_hash);
                 if decree.decree_type.is_rollback_barrier() {
@@ -692,6 +805,16 @@ impl Wal {
             }
         }
 
+        // An authored WAL never discards anything but a torn append.
+        if corrupt_tail && !torn && self.author.is_some() {
+            return Err(ApsuError::InvalidSegment {
+                reason: format!(
+                    "damaged record in segment {} at offset {}",
+                    self.current_segment, self.segment_offset
+                ),
+            });
+        }
+
         // Open the current segment for appending. If the tail was torn or
         // corrupt, truncate it to the last good offset first so the next append
         // does not write after leftover bytes. `segment_offset` is reset per
@@ -701,6 +824,13 @@ impl Wal {
             let path = self.segment_path(self.current_segment);
             if path.exists() {
                 if corrupt_tail {
+                    // A damaged length field looks like a torn append, so
+                    // keep a copy before cutting.
+                    let backup = self.backup_segment(&path)?;
+                    eprintln!(
+                        "apsu: cut an incomplete record, original saved to {}",
+                        backup.display()
+                    );
                     let f = OpenOptions::new().read(true).write(true).open(&path)?;
                     f.set_len(self.segment_offset)?;
                     f.sync_all()?;

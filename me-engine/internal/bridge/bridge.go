@@ -26,6 +26,9 @@ typedef struct ApsuHandle ApsuHandle;
 extern int32_t apsu_open(const char* path, ApsuHandle** out);
 extern int32_t apsu_open_encrypted(const char* path, const uint8_t* key, ApsuHandle** out);
 extern void apsu_close(ApsuHandle* handle);
+extern int32_t apsu_open_holder(const char* path, const char* key_path, const uint8_t* pass, size_t pass_len, ApsuHandle** out);
+extern int32_t apsu_commit(ApsuHandle* handle, const uint8_t* payload, size_t len);
+extern int32_t apsu_replay_next(ApsuHandle* handle, uint8_t* buf_out, size_t buf_len, size_t* bytes_written);
 extern int32_t apsu_append(ApsuHandle* handle, const uint8_t* decree_bytes, size_t decree_len, uint8_t* hash_out);
 extern int32_t apsu_read(const ApsuHandle* handle, uint64_t sequence, uint8_t* buf_out, size_t buf_len, size_t* bytes_written);
 extern int32_t apsu_next_sequence(const ApsuHandle* handle, uint64_t* out);
@@ -134,6 +137,66 @@ func AbzuOpenEncrypted(path string, key [32]byte) (*AbzuHandle, error) {
 		return nil, fmt.Errorf("apsu_open_encrypted failed: %d", rc)
 	}
 	return &AbzuHandle{ptr: ptr}, nil
+}
+
+// AbzuOpenHolder unlocks (or creates) the holder key and opens the encrypted
+// WAL, verifying that this holder signed every decree in it.
+func AbzuOpenHolder(walDir, keyFile string, passphrase []byte) (*AbzuHandle, error) {
+	if len(passphrase) == 0 {
+		return nil, errors.New("empty passphrase")
+	}
+	cDir := C.CString(walDir)
+	defer C.free(unsafe.Pointer(cDir))
+	cKey := C.CString(keyFile)
+	defer C.free(unsafe.Pointer(cKey))
+
+	var ptr *C.ApsuHandle
+	rc := C.apsu_open_holder(cDir, cKey,
+		(*C.uint8_t)(unsafe.Pointer(&passphrase[0])), C.size_t(len(passphrase)), &ptr)
+	if rc == -14 {
+		return nil, errors.New("wrong passphrase or missing holder key")
+	}
+	if rc != 0 {
+		return nil, fmt.Errorf("apsu_open_holder failed: %d", rc)
+	}
+	return &AbzuHandle{ptr: ptr}, nil
+}
+
+// Commit signs payload with the holder key and appends it as a decree.
+func (h *AbzuHandle) Commit(payload []byte) error {
+	if h.ptr == nil {
+		return errors.New("abzu handle is closed")
+	}
+	if len(payload) == 0 {
+		return errors.New("empty payload")
+	}
+	rc := C.apsu_commit(h.ptr, (*C.uint8_t)(unsafe.Pointer(&payload[0])), C.size_t(len(payload)))
+	if rc != 0 {
+		return fmt.Errorf("apsu_commit failed: %d", rc)
+	}
+	return nil
+}
+
+// Replay returns the payloads recovered by AbzuOpenHolder, oldest first.
+// Each payload is returned once.
+func (h *AbzuHandle) Replay() ([][]byte, error) {
+	if h.ptr == nil {
+		return nil, errors.New("abzu handle is closed")
+	}
+	var out [][]byte
+	buf := make([]byte, 64*1024)
+	for {
+		var n C.size_t
+		rc := C.apsu_replay_next(h.ptr, (*C.uint8_t)(unsafe.Pointer(&buf[0])), C.size_t(len(buf)), &n)
+		switch rc {
+		case 0:
+			out = append(out, append([]byte(nil), buf[:n]...))
+		case 1:
+			return out, nil
+		default:
+			return nil, fmt.Errorf("apsu_replay_next failed: %d", rc)
+		}
+	}
 }
 
 // Close releases the WAL handle (flushes and syncs).

@@ -134,7 +134,7 @@ func (d *Definition) Validate(v Value) error {
 		if v.Kind != DomainFloat {
 			return fmt.Errorf("ME %s: expected float, got %v", d.ID, v.Kind)
 		}
-		if v.Float < d.Min || v.Float > d.Max {
+		if math.IsNaN(v.Float) || v.Float < d.Min || v.Float > d.Max {
 			return fmt.Errorf("ME %s: value %g outside range [%g, %g]",
 				d.ID, v.Float, d.Min, d.Max)
 		}

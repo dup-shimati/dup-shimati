@@ -52,8 +52,17 @@ func main() {
 		fatal("register ME: %v", err)
 	}
 
-	// Create server (in-memory for CLI; persistent mode requires key unlock)
+	// TABLET_PASSPHRASE unlocks the holder key and persists changes.
+	// Without it the CLI runs in memory.
 	srv := server.NewTabletServer(reg)
+	if pass := []byte(os.Getenv("TABLET_PASSPHRASE")); len(pass) > 0 {
+		_ = os.Unsetenv("TABLET_PASSPHRASE")
+		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass)
+		clear(pass)
+		if err != nil {
+			fatal("open tablet: %v", err)
+		}
+	}
 	defer srv.Close()
 
 	// Build dispatcher
@@ -81,7 +90,15 @@ func main() {
 		meID := os.Args[2]
 		valStr := os.Args[3]
 		val := parseValue(valStr)
+		if srv.IsPersisted() {
+			if err := srv.SetMe(meID, val); err != nil {
+				fatal("set %s: %v", meID, err)
+			}
+		}
 		r := disp.Execute(operations.Request{Op: operations.OpAsaru, MeID: meID, Value: &val})
+		if !srv.IsPersisted() {
+			fmt.Fprintln(os.Stderr, "WARNING: not saved, set TABLET_PASSPHRASE to persist changes")
+		}
 		printResult("ASARU (Set)", r)
 
 	case "get":
