@@ -6,6 +6,7 @@ package operations
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/destiny"
@@ -17,74 +18,74 @@ type OpCode uint8
 
 const (
 	// Creation (1-5)
-	OpMarduk            OpCode = 1  // Initialize new configuration.
-	OpMarukka           OpCode = 2  // Clone configuration with mods.
-	OpMarutukku         OpCode = 3  // Merge two configurations.
-	OpLugaldimmerankia  OpCode = 4  // Bind config to domain.
-	OpNari              OpCode = 5  // Set as active baseline.
+	OpMarduk           OpCode = 1 // Initialize new configuration.
+	OpMarukka          OpCode = 2 // Clone configuration with mods.
+	OpMarutukku        OpCode = 3 // Merge two configurations.
+	OpLugaldimmerankia OpCode = 4 // Bind config to domain.
+	OpNari             OpCode = 5 // Set as active baseline.
 
 	// State (6-10)
-	OpAsaru             OpCode = 6  // Set single ME value.
-	OpAsarualim         OpCode = 7  // Set multiple ME values.
-	OpAsarualimnunna    OpCode = 8  // Conditional set (CAS).
-	OpNamtillaku        OpCode = 9  // Read state at gate level.
-	OpNamru             OpCode = 10 // Query ME history.
+	OpAsaru          OpCode = 6  // Set single ME value.
+	OpAsarualim      OpCode = 7  // Set multiple ME values.
+	OpAsarualimnunna OpCode = 8  // Conditional set (CAS).
+	OpNamtillaku     OpCode = 9  // Read state at gate level.
+	OpNamru          OpCode = 10 // Query ME history.
 
 	// Traversal (11-15)
-	OpAsare             OpCode = 11 // Descend one gate.
-	OpNeberu            OpCode = 12 // Ascend one gate.
-	OpTutu              OpCode = 13 // Jump to gate level.
-	OpZiukkinna         OpCode = 14 // View all gate levels.
-	OpZiku              OpCode = 15 // Lock gate position.
+	OpAsare     OpCode = 11 // Descend one gate.
+	OpNeberu    OpCode = 12 // Ascend one gate.
+	OpTutu      OpCode = 13 // Jump to gate level.
+	OpZiukkinna OpCode = 14 // View all gate levels.
+	OpZiku      OpCode = 15 // Lock gate position.
 
 	// Generative (16-20)
-	OpAgaku             OpCode = 16 // Trigger Tiamat exploration.
-	OpShazu             OpCode = 17 // Adjust temperature.
-	OpZisi              OpCode = 18 // Promote candidate to decree.
-	OpSuhrim            OpCode = 19 // Reject candidate.
-	OpSuhgurim          OpCode = 20 // Reset Tiamat population.
+	OpAgaku    OpCode = 16 // Trigger Tiamat exploration.
+	OpShazu    OpCode = 17 // Adjust temperature.
+	OpZisi     OpCode = 18 // Promote candidate to decree.
+	OpSuhrim   OpCode = 19 // Reject candidate.
+	OpSuhgurim OpCode = 20 // Reset Tiamat population.
 
 	// Destiny (21-25)
-	OpZahrim            OpCode = 21 // Compute destiny for current config.
-	OpZahgurim          OpCode = 22 // Compute destiny for hypothetical.
-	OpEnbilulu          OpCode = 23 // Compare two destinies.
-	OpEpadun            OpCode = 24 // Sensitivity analysis.
-	OpGugal             OpCode = 25 // Stream destiny updates.
+	OpZahrim   OpCode = 21 // Compute destiny for current config.
+	OpZahgurim OpCode = 22 // Compute destiny for hypothetical.
+	OpEnbilulu OpCode = 23 // Compare two destinies.
+	OpEpadun   OpCode = 24 // Sensitivity analysis.
+	OpGugal    OpCode = 25 // Stream destiny updates.
 
 	// Authority (26-30)
-	OpHegal             OpCode = 26 // Claim the Tablet.
-	OpSirsir            OpCode = 27 // Transfer authority.
-	OpGilma             OpCode = 28 // Grant read permission.
-	OpAgilma            OpCode = 29 // Revoke permission.
-	OpZulum             OpCode = 30 // Query authority state.
+	OpHegal  OpCode = 26 // Claim the Tablet.
+	OpSirsir OpCode = 27 // Transfer authority.
+	OpGilma  OpCode = 28 // Grant read permission.
+	OpAgilma OpCode = 29 // Revoke permission.
+	OpZulum  OpCode = 30 // Query authority state.
 
 	// Integrity (31-35)
-	OpMummu             OpCode = 31 // Create snapshot.
-	OpGishnumunab       OpCode = 32 // Rollback to snapshot.
-	OpLugalabdubur      OpCode = 33 // Verify chain integrity.
-	OpPagalguenna       OpCode = 34 // Export decree range.
-	OpLugaldurmah       OpCode = 35 // Import decree range.
+	OpMummu        OpCode = 31 // Create snapshot.
+	OpGishnumunab  OpCode = 32 // Rollback to snapshot.
+	OpLugalabdubur OpCode = 33 // Verify chain integrity.
+	OpPagalguenna  OpCode = 34 // Export decree range.
+	OpLugaldurmah  OpCode = 35 // Import decree range.
 
 	// Defense (36-40)
-	OpAranunna          OpCode = 36 // Activate turtle trap.
-	OpDumuduku          OpCode = 37 // Deactivate turtle trap.
-	OpLugallanna        OpCode = 38 // Detect unauthorized access.
-	OpLugalugga         OpCode = 39 // Quarantine suspicious decree.
-	OpIrkingu           OpCode = 40 // Destroy sandboxed fork.
+	OpAranunna   OpCode = 36 // Activate turtle trap.
+	OpDumuduku   OpCode = 37 // Deactivate turtle trap.
+	OpLugallanna OpCode = 38 // Detect unauthorized access.
+	OpLugalugga  OpCode = 39 // Quarantine suspicious decree.
+	OpIrkingu    OpCode = 40 // Destroy sandboxed fork.
 
 	// Meta (41-45)
-	OpKinma             OpCode = 41 // Register new ME definition.
-	OpEsiskur           OpCode = 42 // Deregister ME definition.
-	OpGibil             OpCode = 43 // Hot-reload ME engine.
-	OpAddu              OpCode = 44 // System health check.
-	OpAsharu            OpCode = 45 // Emit system event.
+	OpKinma   OpCode = 41 // Register new ME definition.
+	OpEsiskur OpCode = 42 // Deregister ME definition.
+	OpGibil   OpCode = 43 // Hot-reload ME engine.
+	OpAddu    OpCode = 44 // System health check.
+	OpAsharu  OpCode = 45 // Emit system event.
 
 	// Transcendence (46-50)
-	OpEnbilululEpadun   OpCode = 46 // Cross-domain transfer.
-	OpRevival           OpCode = 47 // Revive dead Tablet.
-	OpSirsirMe          OpCode = 48 // Enumerate all active ME.
-	OpGil               OpCode = 49 // Seal config as immutable.
-	OpMesharu           OpCode = 50 // Full system state hash.
+	OpEnbilululEpadun OpCode = 46 // Cross-domain transfer.
+	OpRevival         OpCode = 47 // Revive dead Tablet.
+	OpSirsirMe        OpCode = 48 // Enumerate all active ME.
+	OpGil             OpCode = 49 // Seal config as immutable.
+	OpMesharu         OpCode = 50 // Full system state hash.
 )
 
 // Name returns the Akkadian name for this operation.
@@ -105,10 +106,10 @@ func (o OpCode) Name() string {
 		OpMummu: "MUMMU", OpGishnumunab: "GISHNUMUNAB",
 		OpLugalabdubur: "LUGALABDUBUR", OpPagalguenna: "PAGALGUENNA",
 		OpLugaldurmah: "LUGALDURMAH",
-		OpAranunna: "ARANUNNA", OpDumuduku: "DUMUDUKU",
+		OpAranunna:    "ARANUNNA", OpDumuduku: "DUMUDUKU",
 		OpLugallanna: "LUGALLANNA", OpLugalugga: "LUGALUGGA",
 		OpIrkingu: "IRKINGU",
-		OpKinma: "KINMA", OpEsiskur: "ESISKUR", OpGibil: "GIBIL",
+		OpKinma:   "KINMA", OpEsiskur: "ESISKUR", OpGibil: "GIBIL",
 		OpAddu: "ADDU", OpAsharu: "ASHARU",
 		OpEnbilululEpadun: "ENBILULU-EPADUN", OpRevival: "REVIVAL",
 		OpSirsirMe: "SIRSIR-ME", OpGil: "GIL", OpMesharu: "MESHARU",
@@ -161,10 +162,10 @@ type Response struct {
 
 // GateViewData contains the information visible at a given gate level.
 type GateViewData struct {
-	Level       int
-	GateName    string
-	Visible     map[string]me.Value
-	Stripped    []string // ME names that are hidden at this level.
+	Level    int
+	GateName string
+	Visible  map[string]me.Value
+	Stripped []string // ME names that are hidden at this level.
 }
 
 // Dispatcher routes operation requests to handlers.
@@ -185,9 +186,9 @@ type Dispatcher struct {
 	holderKey [32]byte
 	holderSet bool
 	// Turtle trap state.
-	turtleActive   bool
-	turtleForkSeq  uint64
-	turtleOps      int
+	turtleActive  bool
+	turtleForkSeq uint64
+	turtleOps     int
 	// Temperature for generative operations.
 	temperature float64
 	// Read permissions (public key fingerprints).
@@ -453,13 +454,14 @@ func (d *Dispatcher) execAddu(req Request) Response {
 // gateView builds the data visible at a given gate level.
 //
 // The seven items stripped at each gate (from Inanna's Descent):
-//   Gate 1: shugurra (crown)    -> Authority/sovereignty view
-//   Gate 2: lapis beads (neck)  -> Communication/naming
-//   Gate 3: double strand        -> Duality/relationships (dependencies)
-//   Gate 4: breastplate          -> Protection/validation (constraints)
-//   Gate 5: gold ring            -> Binding/commitment (decree signing)
-//   Gate 6: measuring rod        -> Measurement/computation (evaluation)
-//   Gate 7: royal robe           -> Identity/existence (raw substrate)
+//
+//	Gate 1: shugurra (crown)    -> Authority/sovereignty view
+//	Gate 2: lapis beads (neck)  -> Communication/naming
+//	Gate 3: double strand        -> Duality/relationships (dependencies)
+//	Gate 4: breastplate          -> Protection/validation (constraints)
+//	Gate 5: gold ring            -> Binding/commitment (decree signing)
+//	Gate 6: measuring rod        -> Measurement/computation (evaluation)
+//	Gate 7: royal robe           -> Identity/existence (raw substrate)
 func (d *Dispatcher) gateView(level int) GateViewData {
 	gateNames := []string{
 		"", // index 0 unused
@@ -703,20 +705,20 @@ func (d *Dispatcher) execMesharu(req Request) Response {
 	// Hash all ME values in deterministic order
 	ids := d.registry.IDs()
 	// Sort for determinism
-	for i := 0; i < len(ids); i++ {
+	for i := range ids {
 		for j := i + 1; j < len(ids); j++ {
 			if ids[i] > ids[j] {
 				ids[i], ids[j] = ids[j], ids[i]
 			}
 		}
 	}
-	hashInput := ""
+	var hashInput strings.Builder
 	for _, id := range ids {
 		if v, ok := d.config.Get(id); ok {
-			hashInput += fmt.Sprintf("%s=%v;", id, v)
+			hashInput.WriteString(fmt.Sprintf("%s=%v;", id, v))
 		}
 	}
-	return Response{OK: true, Op: req.Op, Error: fmt.Sprintf("state hash input: %d bytes, %d ME", len(hashInput), len(ids))}
+	return Response{OK: true, Op: req.Op, Error: fmt.Sprintf("state hash input: %d bytes, %d ME", len(hashInput.String()), len(ids))}
 }
 
 // ================================================================
@@ -802,7 +804,8 @@ func (d *Dispatcher) execEpadun(req Request) Response {
 	baseline := destiny.ComputeInProcess(d.config)
 
 	// Compute at +10% and -10% (for numeric ME)
-	results := fmt.Sprintf("sensitivity(%s): baseline_viability=%.3f", req.MeID, baseline.OverallViability)
+	var results strings.Builder
+	results.WriteString(fmt.Sprintf("sensitivity(%s): baseline_viability=%.3f", req.MeID, baseline.OverallViability))
 
 	if def.Domain == me.DomainInteger || def.Domain == me.DomainFloat {
 		current := d.config.GetFloat(req.MeID, 0)
@@ -819,11 +822,11 @@ func (d *Dispatcher) execEpadun(req Request) Response {
 			}
 			_, _ = me.Evaluate(d.registry, hypo)
 			r := destiny.ComputeInProcess(hypo)
-			results += fmt.Sprintf(" | %+.0f%%=%.3f", delta*100, r.OverallViability)
+			results.WriteString(fmt.Sprintf(" | %+.0f%%=%.3f", delta*100, r.OverallViability))
 		}
 	}
 
-	return Response{OK: true, Op: req.Op, Destiny: baseline, Error: results}
+	return Response{OK: true, Op: req.Op, Destiny: baseline, Error: results.String()}
 }
 
 // GUGAL: Stream destiny updates (returns single snapshot; streaming requires goroutine).

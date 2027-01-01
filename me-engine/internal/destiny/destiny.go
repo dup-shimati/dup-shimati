@@ -36,20 +36,20 @@ type Result struct {
 	ConfigID string `json:"configuration_id"`
 
 	// Tier 1
-	OrbitalStability  bool    `json:"orbital_stability"`
-	AtomicBinding     bool    `json:"atomic_binding"`
-	StellarFormation  bool    `json:"stellar_formation"`
-	MolecularChem     bool    `json:"molecular_chemistry"`
-	ThermoCost        float64 `json:"thermodynamic_cost"`
-	DegreesOfFreedom  float64 `json:"degrees_of_freedom"`
-	ForceLawExponent  float64 `json:"force_law_exponent"`
-	PlanckBridge      float64 `json:"planck_bridge_orders"`
+	OrbitalStability bool    `json:"orbital_stability"`
+	AtomicBinding    bool    `json:"atomic_binding"`
+	StellarFormation bool    `json:"stellar_formation"`
+	MolecularChem    bool    `json:"molecular_chemistry"`
+	ThermoCost       float64 `json:"thermodynamic_cost"`
+	DegreesOfFreedom float64 `json:"degrees_of_freedom"`
+	ForceLawExponent float64 `json:"force_law_exponent"`
+	PlanckBridge     float64 `json:"planck_bridge_orders"`
 
 	// Tier 3
-	DNAStability     float64 `json:"dna_stability"`
-	SynapticEff      float64 `json:"synaptic_efficiency"`
-	BioViability     float64 `json:"biological_viability"`
-	LifespanScaling  float64 `json:"lifespan_scaling"`
+	DNAStability    float64 `json:"dna_stability"`
+	SynapticEff     float64 `json:"synaptic_efficiency"`
+	BioViability    float64 `json:"biological_viability"`
+	LifespanScaling float64 `json:"lifespan_scaling"`
 
 	// Annuna
 	AnnunaVerdicts  []AnnunaVerdict `json:"annuna_verdicts"`

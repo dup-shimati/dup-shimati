@@ -9,6 +9,7 @@ package me
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sync"
 )
 
@@ -16,20 +17,20 @@ import (
 type DomainKind int
 
 const (
-	DomainInteger     DomainKind = iota // Bounded integer range.
-	DomainFloat                         // Bounded float64 range.
-	DomainBoolean                       // true/false.
-	DomainEnum                          // Named set of values.
-	DomainComputed                      // Derived from other ME (read-only).
+	DomainInteger  DomainKind = iota // Bounded integer range.
+	DomainFloat                      // Bounded float64 range.
+	DomainBoolean                    // true/false.
+	DomainEnum                       // Named set of values.
+	DomainComputed                   // Derived from other ME (read-only).
 )
 
 // Value is a polymorphic ME value matching Apsu's MeValue.
 type Value struct {
-	Kind    DomainKind
-	Int     int64
-	Float   float64
-	Bool    bool
-	Str     string // For enum values.
+	Kind  DomainKind
+	Int   int64
+	Float float64
+	Bool  bool
+	Str   string // For enum values.
 }
 
 // IntVal creates an integer Value.
@@ -146,13 +147,7 @@ func (d *Definition) Validate(v Value) error {
 		if v.Kind != DomainEnum {
 			return fmt.Errorf("ME %s: expected enum, got %v", d.ID, v.Kind)
 		}
-		found := false
-		for _, valid := range d.EnumValues {
-			if v.Str == valid {
-				found = true
-				break
-			}
-		}
+		found := slices.Contains(d.EnumValues, v.Str)
 		if !found {
 			return fmt.Errorf("ME %s: invalid enum value %q", d.ID, v.Str)
 		}

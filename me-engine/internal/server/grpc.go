@@ -104,7 +104,7 @@ func newServer(reg *me.Registry, abzu *bridge.AbzuHandle) *TabletServer {
 
 	return &TabletServer{
 		reg: reg, config: cfg, session: gate.NewSession(),
-		melam: &stability.Components{E: 0.5, D: 0.5, N: 0.5, C: 0.5, I: 1.0},
+		melam:     &stability.Components{E: 0.5, D: 0.5, N: 0.5, C: 0.5, I: 1.0},
 		startedAt: time.Now(), abzu: abzu,
 	}
 }

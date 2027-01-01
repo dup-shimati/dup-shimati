@@ -30,7 +30,7 @@ type TabletConfig struct {
 }
 
 type TabletSection struct {
-	Name     string `toml:"name"`
+	Name      string `toml:"name"`
 	SpecMajor uint16 `toml:"spec_major"`
 	SpecMinor uint16 `toml:"spec_minor"`
 }
@@ -50,7 +50,7 @@ type BatchSection struct {
 }
 
 type HolderSection struct {
-	KeyFile             string `toml:"key_file"`
+	KeyFile              string `toml:"key_file"`
 	AbsenceThresholdDays uint64 `toml:"absence_threshold_days"`
 }
 
@@ -73,11 +73,11 @@ type ExplorationSection struct {
 }
 
 type ObservationSection struct {
-	HeartbeatIntervalSecs     uint64  `toml:"heartbeat_interval_secs"`
-	BreathIntervalSecs        uint64  `toml:"breath_interval_secs"`
-	DreamIntervalHours        uint64  `toml:"dream_interval_hours"`
-	StoragePressureThreshold  float64 `toml:"storage_pressure_threshold"`
-	ColdStartThresholdMs      uint64  `toml:"cold_start_threshold_ms"`
+	HeartbeatIntervalSecs    uint64  `toml:"heartbeat_interval_secs"`
+	BreathIntervalSecs       uint64  `toml:"breath_interval_secs"`
+	DreamIntervalHours       uint64  `toml:"dream_interval_hours"`
+	StoragePressureThreshold float64 `toml:"storage_pressure_threshold"`
+	ColdStartThresholdMs     uint64  `toml:"cold_start_threshold_ms"`
 }
 
 type LoggingSection struct {
@@ -106,7 +106,7 @@ func Default() *TabletConfig {
 		},
 		Storage: StorageSection{
 			WALDir: "./data/wal", ArchiveDir: "./data/archive",
-			CrystalDir: "./data/crystals",
+			CrystalDir:      "./data/crystals",
 			SegmentMaxBytes: 64 * 1024 * 1024, MaxPayloadBytes: 16 * 1024 * 1024,
 		},
 		Batch: BatchSection{Mode: "default"},

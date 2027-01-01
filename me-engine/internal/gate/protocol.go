@@ -27,15 +27,15 @@ import (
 type Number uint8
 
 const (
-	AnKi    Number = 0 // Above all gates - full narrative view.
-	Gate1   Number = 1 // Shugurra (crown) - sovereignty removed.
-	Gate2   Number = 2 // Lapis beads - communication removed.
-	Gate3   Number = 3 // Double strand - dependency view removed.
-	Gate4   Number = 4 // Breastplate - validation removed.
-	Gate5   Number = 5 // Gold ring - commitment view removed.
-	Gate6   Number = 6 // Measuring rod - computation removed.
-	Gate7   Number = 7 // Royal robe - identity stripped.
-	Annuna  Number = 8 // Below all gates - naked before judges.
+	AnKi   Number = 0 // Above all gates - full narrative view.
+	Gate1  Number = 1 // Shugurra (crown) - sovereignty removed.
+	Gate2  Number = 2 // Lapis beads - communication removed.
+	Gate3  Number = 3 // Double strand - dependency view removed.
+	Gate4  Number = 4 // Breastplate - validation removed.
+	Gate5  Number = 5 // Gold ring - commitment view removed.
+	Gate6  Number = 6 // Measuring rod - computation removed.
+	Gate7  Number = 7 // Royal robe - identity stripped.
+	Annuna Number = 8 // Below all gates - naked before judges.
 )
 
 // Name returns the Sumerian name and item for this gate.
@@ -88,25 +88,26 @@ func (g Number) Item() string {
 
 // View represents what is visible at a given gate level.
 type View struct {
-	Gate       Number
-	ME         map[string]me.Value      // ME values visible at this level.
-	Computed   map[string]me.Value      // Computed values (stripped progressively).
-	Fidelity   map[string]me.Fidelity   // Fidelity tags (stripped at Gate 6).
-	Labels     map[string]string        // Human-readable labels (stripped at Gate 2).
-	Narrative  string                   // Summary narrative (stripped at Gate 1).
+	Gate      Number
+	ME        map[string]me.Value    // ME values visible at this level.
+	Computed  map[string]me.Value    // Computed values (stripped progressively).
+	Fidelity  map[string]me.Fidelity // Fidelity tags (stripped at Gate 6).
+	Labels    map[string]string      // Human-readable labels (stripped at Gate 2).
+	Narrative string                 // Summary narrative (stripped at Gate 1).
 }
 
 // Project creates a View at the specified gate level from a full configuration.
 //
 // Each gate strips one layer:
-//   Gate 1: Narrative summary removed.
-//   Gate 2: Human-readable labels removed.
-//   Gate 3: Dependency information removed (ME shown flat, no relationships).
-//   Gate 4: Constraint validation indicators removed (no pass/fail markers).
-//   Gate 5: Decree signature/authority metadata removed.
-//   Gate 6: Fidelity tags and computed values removed.
-//   Gate 7: All remaining abstraction removed. Only raw ME key-value pairs.
-//   Annuna: Raw ME + judgment results.
+//
+//	Gate 1: Narrative summary removed.
+//	Gate 2: Human-readable labels removed.
+//	Gate 3: Dependency information removed (ME shown flat, no relationships).
+//	Gate 4: Constraint validation indicators removed (no pass/fail markers).
+//	Gate 5: Decree signature/authority metadata removed.
+//	Gate 6: Fidelity tags and computed values removed.
+//	Gate 7: All remaining abstraction removed. Only raw ME key-value pairs.
+//	Annuna: Raw ME + judgment results.
 func Project(
 	cfg *me.Configuration,
 	reg *me.Registry,
@@ -158,8 +159,8 @@ func Project(
 		// Ring removed: no authority/signature metadata.
 	}
 	if gateLevel >= Gate6 {
-		v.Computed = nil  // Measuring rod removed: no computed values.
-		v.Fidelity = nil  // No fidelity tags.
+		v.Computed = nil // Measuring rod removed: no computed values.
+		v.Fidelity = nil // No fidelity tags.
 	}
 	if gateLevel >= Gate7 {
 		// Robe removed: only raw ME key-value pairs remain.

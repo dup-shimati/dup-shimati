@@ -7,10 +7,11 @@
 // ## Architecture
 //
 // A small feedforward neural network (3 layers, ~2K parameters):
-//   Input:  24 ME values (normalized to [0,1])
-//   Hidden: 32 neurons (ReLU)
-//   Hidden: 16 neurons (ReLU)
-//   Output: viability score [0,1] + annuna_pass probability [0,1]
+//
+//	Input:  24 ME values (normalized to [0,1])
+//	Hidden: 32 neurons (ReLU)
+//	Hidden: 16 neurons (ReLU)
+//	Output: viability score [0,1] + annuna_pass probability [0,1]
 //
 // ## Training
 //
@@ -20,10 +21,10 @@
 // ## Usage
 //
 // During Tiamat exploration, MUMMU pre-filters candidates:
-//   1. Compute MUMMU prediction (~10us)
-//   2. If predicted viability < threshold, reject immediately
-//   3. Only run full destiny computation on promising candidates
-//   4. This saves ~90% of Kotlin destiny calls
+//  1. Compute MUMMU prediction (~10us)
+//  2. If predicted viability < threshold, reject immediately
+//  3. Only run full destiny computation on promising candidates
+//  4. This saves ~90% of Kotlin destiny calls
 package mummu
 
 import (
@@ -50,10 +51,10 @@ type Model struct {
 	b3 []float64   // output bias
 
 	// Training statistics.
-	TrainedOn    int     // Number of samples trained on.
-	TrainLoss    float64 // Last training loss.
-	Accuracy     float64 // Binary accuracy on validation set.
-	LastRetrain  int64   // Unix timestamp of last retrain.
+	TrainedOn   int     // Number of samples trained on.
+	TrainLoss   float64 // Last training loss.
+	Accuracy    float64 // Binary accuracy on validation set.
+	LastRetrain int64   // Unix timestamp of last retrain.
 }
 
 // NewModel creates an untrained surrogate with random weights.
@@ -150,7 +151,7 @@ func (m *Model) Train(samples []TrainingSample, epochs int, learningRate float64
 
 	var loss float64
 
-	for epoch := 0; epoch < epochs; epoch++ {
+	for range epochs {
 		loss = 0
 		for _, s := range samples {
 			// Forward pass

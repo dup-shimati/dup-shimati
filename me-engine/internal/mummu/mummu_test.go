@@ -102,7 +102,7 @@ func TestShouldFilter(t *testing.T) {
 
 	// Train to recognize that [1,0,0] -> high viability
 	samples := make([]TrainingSample, 0)
-	for i := 0; i < 50; i++ {
+	for range 50 {
 		samples = append(samples, TrainingSample{
 			Input: []float64{1, 0, 0}, Viability: 0.95, AnnunaPass: true,
 		})
