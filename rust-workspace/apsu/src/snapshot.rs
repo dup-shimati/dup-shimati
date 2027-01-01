@@ -116,6 +116,7 @@ pub struct Snapshot {
     pub me_state: BTreeMap<String, MeValue>,
     /// Specification version at snapshot time.
     pub spec_major: u16,
+    /// Minor part of the specification version.
     pub spec_minor: u16,
     /// Timestamp of snapshot creation (unix nanos).
     pub created_at: u64,

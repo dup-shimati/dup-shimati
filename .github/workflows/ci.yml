@@ -33,7 +33,7 @@ jobs:
         run: cargo test
       - name: Clippy
         working-directory: rust-workspace
-        run: cargo clippy -- -D clippy::all -D unused_imports
+        run: cargo clippy -- -D warnings
       # Matches rust-version in rust-workspace/Cargo.toml.
       - name: Check on the minimum Rust version
         working-directory: rust-workspace
