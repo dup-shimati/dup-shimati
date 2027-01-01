@@ -57,7 +57,10 @@ func Evaluate(reg *Registry, cfg *Configuration) (int, error) {
 			return evaluated, fmt.Errorf("ME %s is computed but has no effect function", id)
 		}
 
-		val, fidelity := def.Effect(deps)
+		val, fidelity, err := def.Effect(deps)
+		if err != nil {
+			return evaluated, fmt.Errorf("ME %s: %w", id, err)
+		}
 		cfg.Values[id] = val
 		cfg.Fidelities[id] = fidelity
 		resolved[id] = val

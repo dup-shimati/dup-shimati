@@ -602,11 +602,7 @@ func (d *Dispatcher) execAsarualimnunna(req Request) Response {
 			return Response{OK: false, Error: "CAS failed: current value does not match expected", Op: req.Op}
 		}
 	}
-	d.config.Set(req.MeID, *req.Value)
-	if _, err := me.Evaluate(d.registry, d.config); err != nil {
-		return Response{OK: false, Error: fmt.Sprintf("evaluation: %v", err), Op: req.Op}
-	}
-	return Response{OK: true, Op: req.Op, Config: d.config}
+	return d.execAsaru(req) // the same checks as a plain set
 }
 
 // NAMRU: Query ME value history (returns current value - full history requires WAL read).

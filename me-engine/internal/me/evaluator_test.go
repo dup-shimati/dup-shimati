@@ -45,14 +45,14 @@ func TestEvalOrderDetectsCycle(t *testing.T) {
 	reg := me.NewRegistry()
 	_ = reg.Register(&me.Definition{
 		ID: "a", Domain: me.DomainInteger, Computed: true, DependsOn: []string{"b"},
-		Effect: func(deps map[string]me.Value) (me.Value, me.Fidelity) {
-			return me.IntVal(0), me.FidelityExact
+		Effect: func(deps map[string]me.Value) (me.Value, me.Fidelity, error) {
+			return me.IntVal(0), me.FidelityExact, nil
 		},
 	})
 	_ = reg.Register(&me.Definition{
 		ID: "b", Domain: me.DomainInteger, Computed: true, DependsOn: []string{"a"},
-		Effect: func(deps map[string]me.Value) (me.Value, me.Fidelity) {
-			return me.IntVal(0), me.FidelityExact
+		Effect: func(deps map[string]me.Value) (me.Value, me.Fidelity, error) {
+			return me.IntVal(0), me.FidelityExact, nil
 		},
 	})
 	_, err := reg.EvalOrder()
