@@ -10,6 +10,8 @@
 
 If you discover a security vulnerability, please report it responsibly.
 
+**Preferred**: [private vulnerability report](https://github.com/dup-shimati/dup-shimati/security/advisories/new)
+
 **Email**: pzverkov@protonmail.com
 
 **Do NOT**:
@@ -57,7 +59,7 @@ This project implements technical mechanisms that may be relevant to certain com
 
 Mechanisms present in the codebase:
 
-- **Data minimization**: the append-only WAL stores only the holder's pseudonymous public key and non-personal ME (physics) values; it has no field for names, emails, or similar personal data. There is no erasure mechanism, because the decree chain is append-only and stores no personal data by design. Do not place personal data in decree payloads.
+- **Data minimization**: The decree chain is append-only and has no erasure mechanism. Each decree records the holder's public key, which is pseudonymous personal data. Do not put other personal data in decree payloads.
 - **Cryptographic controls**: Algorithm selection informed by NIST SP 800-53 guidelines
 - **Audit logging**: Structured, append-only decree log with integrity chain
 - **Input validation**: Typed ME domains with range constraints
