@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.3.20"
+    kotlin("jvm") version "2.5.0"
     application
 }
 
@@ -12,7 +12,7 @@ repositories {
 
 dependencies {
     // Serialization.
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     // Testing.
     testImplementation(kotlin("test"))
