@@ -3,8 +3,8 @@
 #
 # Prerequisites:
 #   - Rust toolchain (rustup, cargo) >= 1.88
-#   - Go toolchain >= 1.24
-#   - Kotlin/JVM >= 21 (LTS), Gradle >= 9.4
+#   - Go toolchain >= 1.26
+#   - JDK >= 21 (LTS), the Gradle wrappers fetch Gradle
 #
 # Usage:
 #   make rust       Build Rust workspace (Nammu + Apsu + Tiamat + ...)

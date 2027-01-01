@@ -23,9 +23,8 @@ The system is built across three languages:
 | Tool | Minimum Version | Check Command |
 |------|-----------------|---------------|
 | Rust (stable) | 1.88+ | `rustc --version` |
-| Go | 1.24+ | `go version` |
+| Go | 1.26+ | `go version` |
 | JDK (LTS) | 21+ | `java --version` |
-| Gradle | 9.4+ | `gradle --version` |
 
 Rust must be installed via [rustup](https://rustup.rs/). Go must include CGo
 support (enabled by default on most platforms). The JDK is only needed for the
