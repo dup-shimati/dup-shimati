@@ -35,14 +35,14 @@ pub const TAG_LEN: usize = 16;
 /// Total output size = NONCE_LEN + plaintext.len() + TAG_LEN
 pub fn seal(key: &[u8; KEY_LEN], plaintext: &[u8]) -> NammuResult<Vec<u8>> {
     let nonce_bytes: [u8; NONCE_LEN] = entropy::random_bytes()?;
-    let nonce = XNonce::from_slice(&nonce_bytes);
+    let nonce = XNonce::from(nonce_bytes);
 
     let cipher = XChaCha20Poly1305::new_from_slice(key)
         .map_err(|_| NammuError::InvalidKey {
             reason: "invalid AEAD key".into(),
         })?;
 
-    let ciphertext = cipher.encrypt(nonce, plaintext)
+    let ciphertext = cipher.encrypt(&nonce, plaintext)
         .map_err(|_| NammuError::InvalidParameter {
             reason: "encryption failed".into(),
         })?;
@@ -67,14 +67,14 @@ pub fn open(key: &[u8; KEY_LEN], sealed: &[u8]) -> NammuResult<Vec<u8>> {
     }
 
     let (nonce_bytes, ciphertext) = sealed.split_at(NONCE_LEN);
-    let nonce = XNonce::from_slice(nonce_bytes);
+    let nonce = XNonce::try_from(nonce_bytes).map_err(|_| NammuError::DecryptionFailed)?;
 
     let cipher = XChaCha20Poly1305::new_from_slice(key)
         .map_err(|_| NammuError::InvalidKey {
             reason: "invalid AEAD key".into(),
         })?;
 
-    cipher.decrypt(nonce, ciphertext)
+    cipher.decrypt(&nonce, ciphertext)
         .map_err(|_| NammuError::DecryptionFailed)
 }
 
@@ -88,14 +88,14 @@ pub fn seal_with_nonce(
     nonce: &[u8; NONCE_LEN],
     plaintext: &[u8],
 ) -> NammuResult<Vec<u8>> {
-    let xnonce = XNonce::from_slice(nonce);
+    let xnonce = XNonce::from(*nonce);
 
     let cipher = XChaCha20Poly1305::new_from_slice(key)
         .map_err(|_| NammuError::InvalidKey {
             reason: "invalid AEAD key".into(),
         })?;
 
-    let ciphertext = cipher.encrypt(xnonce, plaintext)
+    let ciphertext = cipher.encrypt(&xnonce, plaintext)
         .map_err(|_| NammuError::InvalidParameter {
             reason: "encryption failed".into(),
         })?;
@@ -110,6 +110,12 @@ pub fn seal_with_nonce(
 pub fn generate_key() -> NammuResult<[u8; KEY_LEN]> {
     entropy::random_bytes()
 }
+
+// The cipher holds a copy of the key. Fails to build if it stops wiping it.
+const _: fn() = || {
+    fn wipes_on_drop<T: zeroize::ZeroizeOnDrop>() {}
+    wipes_on_drop::<XChaCha20Poly1305>();
+};
 
 #[cfg(test)]
 mod tests {

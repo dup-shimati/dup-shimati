@@ -8,10 +8,9 @@
 //! In Sumerian cosmology, Nammu is the undifferentiated potential
 //! from which all form emerges. This module IS that potential.
 
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::rngs::SysRng;
+use rand::{Rng, SeedableRng, TryRng};
 use rand_chacha::ChaCha20Rng;
-use rand::SeedableRng;
 use zeroize::Zeroize;
 
 use crate::error::{NammuError, NammuResult};
@@ -22,7 +21,7 @@ use crate::error::{NammuError, NammuResult};
 /// This is the primary entropy source for all key generation,
 /// nonce generation, and stochastic processes in the system.
 pub fn fill_random(buf: &mut [u8]) -> NammuResult<()> {
-    OsRng.try_fill_bytes(buf).map_err(|_| NammuError::EntropyFailed)
+    SysRng.try_fill_bytes(buf).map_err(|_| NammuError::EntropyFailed)
 }
 
 /// Generate a fixed-size array of random bytes.

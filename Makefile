@@ -2,7 +2,7 @@
 # Top-level build orchestrator
 #
 # Prerequisites:
-#   - Rust toolchain (rustup, cargo) >= 1.80
+#   - Rust toolchain (rustup, cargo) >= 1.88
 #   - Go toolchain >= 1.24
 #   - Kotlin/JVM >= 21 (LTS), Gradle >= 9.4
 #

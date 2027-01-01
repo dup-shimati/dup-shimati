@@ -22,7 +22,7 @@ The system is built across three languages:
 
 | Tool | Minimum Version | Check Command |
 |------|-----------------|---------------|
-| Rust (stable) | 1.80+ | `rustc --version` |
+| Rust (stable) | 1.88+ | `rustc --version` |
 | Go | 1.24+ | `go version` |
 | JDK (LTS) | 21+ | `java --version` |
 | Gradle | 9.4+ | `gradle --version` |
