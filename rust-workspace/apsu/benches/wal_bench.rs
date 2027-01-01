@@ -7,10 +7,10 @@
 //! - Index lookup:        < 1 us
 //! - Snapshot create:     < 200 ms for 10K decrees
 
-use criterion::{criterion_group, criterion_main, Criterion, BenchmarkId, Throughput};
+use criterion::{criterion_group, criterion_main, Criterion, BenchmarkId};
 use apsu::decree::{Decree, DecreeType, Operation};
 use apsu::wal::Wal;
-use apsu::index::Index;
+use apsu::index::{DecreeLocation, Index};
 
 fn make_decree(seq: u64, parent: Option<[u8; 32]>) -> Decree {
     let kp = nammu::sign::Keypair::from_seed(&[1u8; 32]);
@@ -114,7 +114,7 @@ fn bench_index_insert(c: &mut Criterion) {
                 b.iter(|| {
                     let mut idx = Index::new();
                     for i in 0..count {
-                        idx.insert(i, 0, i * 300);
+                        idx.insert(i, DecreeLocation { segment_number: 0, byte_offset: i * 300, entry_size: 300 }, false);
                     }
                 })
             },
@@ -126,7 +126,7 @@ fn bench_index_insert(c: &mut Criterion) {
 fn bench_index_lookup(c: &mut Criterion) {
     let mut idx = Index::new();
     for i in 0..100_000 {
-        idx.insert(i, 0, i * 300);
+        idx.insert(i, DecreeLocation { segment_number: 0, byte_offset: i * 300, entry_size: 300 }, false);
     }
     c.bench_function("index_lookup_in_100K", |b| {
         let mut seq = 0u64;
@@ -146,7 +146,7 @@ fn bench_index_memory(c: &mut Criterion) {
             |b, &count| {
                 let mut idx = Index::new();
                 for i in 0..count {
-                    idx.insert(i, 0, i * 300);
+                    idx.insert(i, DecreeLocation { segment_number: 0, byte_offset: i * 300, entry_size: 300 }, false);
                 }
                 b.iter(|| idx.memory_usage_bytes())
             },
