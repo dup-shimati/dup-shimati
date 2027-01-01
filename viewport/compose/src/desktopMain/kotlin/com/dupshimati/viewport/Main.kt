@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import java.util.Locale
 
 fun main() = application {
     Window(
@@ -110,7 +111,7 @@ fun MeLamIndicator(value: Double, status: String) {
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Me-lam: ", color = Color.Gray, fontFamily = FontFamily.Monospace)
-        Text("%.3f".format(value), color = color, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Text("%.3f".format(Locale.ROOT, value), color = color, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
         Text(" ($status)", color = Color.Gray, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
     }
 }
@@ -204,7 +205,7 @@ fun DestinyView(state: TabletState) {
             DestinyRow("Stellar Formation", d.stellarFormation)
             DestinyRow("Molecular Chemistry", d.molecularChemistry)
             Spacer(modifier = Modifier.height(8.dp))
-            Text("Viability: %.1f%%".format(d.overallViability * 100), color = Color.White, fontFamily = FontFamily.Monospace)
+            Text("Viability: %.1f%%".format(Locale.ROOT, d.overallViability * 100), color = Color.White, fontFamily = FontFamily.Monospace)
             Spacer(modifier = Modifier.height(8.dp))
             Text("Annuna Judgment", fontWeight = FontWeight.Bold, color = Color.White)
             d.annunaVerdicts.forEach { v ->
@@ -261,7 +262,7 @@ fun ComponentBar(label: String, value: Double) {
                 else -> Color(0xFF00E676)
             },
         )
-        Text(" %.2f".format(value), color = Color.Gray, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+        Text(" %.2f".format(Locale.ROOT, value), color = Color.Gray, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
     }
 }
 
