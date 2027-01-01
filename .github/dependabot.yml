@@ -32,6 +32,12 @@ updates:
     directory: /destiny
     ignore:
       # CodeQL cannot analyse newer Kotlin yet.
+      - dependency-name: "jvm"
+        versions: [">=2.4.30"]
+      - dependency-name: "multiplatform"
+        versions: [">=2.4.30"]
+      - dependency-name: "plugin.*"
+        versions: [">=2.4.30"]
       - dependency-name: "org.jetbrains.kotlin.*"
         versions: [">=2.4.30"]
     schedule:
@@ -43,6 +49,12 @@ updates:
     directory: /viewport/compose
     ignore:
       # CodeQL cannot analyse newer Kotlin yet.
+      - dependency-name: "jvm"
+        versions: [">=2.4.30"]
+      - dependency-name: "multiplatform"
+        versions: [">=2.4.30"]
+      - dependency-name: "plugin.*"
+        versions: [">=2.4.30"]
       - dependency-name: "org.jetbrains.kotlin.*"
         versions: [">=2.4.30"]
     schedule:
