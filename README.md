@@ -60,7 +60,7 @@ Supporting crates: `igi-gal` (observation/me-lam), `nam-shub` (metabolic cycle/c
 
 ### Emesh DSL
 
-Custom language for physics ME definitions. Grammar: `emesh/grammar/emesh.pest`. Compiler: `emesh/compiler/` (Rust, pest-based PEG parser, stack-based bytecode VM).
+Custom language for physics ME definitions. Grammar: `emesh/grammar/emesh.pest`. Compiler: `emesh/compiler/` (Rust, pest-based PEG parser; the Go engine runs the compiled bytecode).
 
 ## Security
 
@@ -91,7 +91,7 @@ The cryptographic implementations rely on third-party Rust crates and have not b
 rust-workspace/     Cargo workspace: nammu, apsu, tiamat, mingling, authority, igi-gal, nam-shub, bal
 me-engine/          Go module: ME evaluation, gRPC server, bridge, stability, destiny, gala, edubba
 destiny/            Kotlin/Gradle: physics destiny processor (Tier 1 exact + Tier 3 scaling)
-emesh/              Custom DSL: PEG grammar + compiler (parser, AST, codegen, bytecode VM)
+emesh/              Custom DSL: PEG grammar + compiler (parser, AST, codegen)
 viewport/           TUI (Go/Bubble Tea) + Compose (KMP)
 proto/              gRPC protobuf definitions (50 Named Operations)
 config/             TOML configuration (tablet.toml)

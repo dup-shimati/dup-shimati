@@ -29,7 +29,6 @@ use igi_gal::{MeLamComponents, compute_me_lam, classify_me_lam, MeLamStatus};
 use mingling::{Temperature, ucb1_score, mingling_cycle};
 use authority::{HolderProfile, TurtleTrap, verify_holder_decree};
 use bal::{dormancy_stage, DormancyStage, challenge_distribution};
-use emesh_compiler::bytecode::{self, Instruction, CompiledEffect, StackValue};
 
 fn make_signed_decree(
     seq: u64,
@@ -166,32 +165,7 @@ fn full_pipeline_3d_standard() {
     let visited = ucb1_score(0.8, 100, 50, 1.414);
     assert!(visited.is_finite());
 
-    // === Step 11: ME-byte bytecode execution ===
-    // Compute force_law_exponent = spatial_dimensions - 1
-    let effect = CompiledEffect {
-        target_me: "force_law_exponent".into(),
-        instructions: vec![
-            Instruction::PushMe("spatial_dimensions".into()),
-            Instruction::CastF64,
-            Instruction::PushConstF64(1.0),
-            Instruction::Sub,
-            Instruction::StoreSelf,
-            Instruction::Halt,
-        ],
-        dependencies: vec!["spatial_dimensions".into()],
-    };
-
-    let mut me_values = BTreeMap::new();
-    me_values.insert("spatial_dimensions".into(), StackValue::I64(3));
-    let result = bytecode::execute(&effect, &me_values).expect("bytecode exec failed");
-    assert_eq!(result.value.as_f64(), 2.0, "3D force law exponent should be 2");
-
-    // 5D force law
-    me_values.insert("spatial_dimensions".into(), StackValue::I64(5));
-    let result5 = bytecode::execute(&effect, &me_values).expect("bytecode exec 5d failed");
-    assert_eq!(result5.value.as_f64(), 4.0, "5D force law exponent should be 4");
-
-    // === Step 12: Authority verification ===
+    // === Step 11: Authority verification ===
     let msg = b"test authority message";
     let sig = kp.sign(msg);
     assert!(verify_holder_decree(msg, &sig, &kp.public_key()));
@@ -204,13 +178,13 @@ fn full_pipeline_3d_standard() {
     trap.destroy_fork();
     assert!(!trap.active);
 
-    // === Step 13: Dormancy and succession ===
+    // === Step 12: Dormancy and succession ===
     assert_eq!(dormancy_stage(0), DormancyStage::Active);
     assert_eq!(dormancy_stage(500), DormancyStage::Dormant);
     let dist = challenge_distribution(15);
     assert_eq!(dist.len(), 5);
 
-    // === Step 14: Security - PII redaction ===
+    // === Step 13: Security - PII redaction ===
     let redacted = security::redact_key(&kp.public_key());
     assert!(redacted.starts_with("holder:"));
     assert!(redacted.ends_with("..."));
@@ -223,7 +197,7 @@ fn full_pipeline_3d_standard() {
     assert!(security::ct_eq_32(&h0, &h0));
     assert!(!security::ct_eq_32(&h0, &h1));
 
-    // === Step 15: Crystal creation ===
+    // === Step 14: Crystal creation ===
     let crystal = nam_shub::Crystal::new(
         wal.next_sequence() - 1,
         h2,
@@ -265,7 +239,7 @@ fn full_pipeline_3d_standard() {
     let restored = nam_shub::Crystal::from_bytes(&crystal_bytes).expect("Crystal deserialize failed");
     assert!(restored.verify_integrity(), "Restored Crystal integrity failed");
 
-    // === Step 16: Death decree finality ===
+    // === Step 15: Death decree finality ===
     let death = make_signed_decree(
         3, Some(h2), &kp,
         b"integration test: DEATH".to_vec(),
@@ -279,7 +253,7 @@ fn full_pipeline_3d_standard() {
     let result = wal.append(&d4);
     assert!(result.is_err(), "should not append after death");
 
-    // === Step 17: WAL recovery ===
+    // === Step 16: WAL recovery ===
     drop(wal); // Force flush + sync
     let wal2 = Wal::open(dir.path()).expect("WAL reopen failed");
     assert_eq!(wal2.decree_count(), 4); // 0, 1, 2, death

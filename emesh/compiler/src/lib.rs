@@ -14,7 +14,6 @@
 #![warn(missing_docs)]
 
 pub mod ast;
-pub mod bytecode;
 #[allow(missing_docs)]
 pub mod parser;
 pub mod codegen;
@@ -75,17 +74,24 @@ mod integration_tests {
         assert_eq!(ops[second], "JMP", "{ops:?}");
     }
 
-    /// The engine embeds the compiled rules. Regenerate them with
-    /// `UPDATE_RULES=1 cargo test` after editing physics.me.
+    /// The Go engine embeds compiled rules. Regenerate them with
+    /// `UPDATE_RULES=1 cargo test` after editing a source.
     #[test]
-    fn embedded_rules_match_physics_me() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../me-engine/pkg/domain/physics/physics.json");
-        let want = codegen::compile_to_json(PHYSICS).unwrap() + "\n";
-        if std::env::var_os("UPDATE_RULES").is_some() {
-            std::fs::write(path, &want).unwrap();
+    fn compiled_rules_match_their_sources() {
+        let engine = concat!(env!("CARGO_MANIFEST_DIR"), "/../../me-engine");
+        let semantics = include_str!("../../../me-engine/internal/loader/testdata/semantics.me");
+        for (source, json) in [
+            (PHYSICS, "pkg/domain/physics/physics.json"),
+            (semantics, "internal/loader/testdata/semantics.json"),
+        ] {
+            let path = format!("{engine}/{json}");
+            let want = codegen::compile_to_json(source).unwrap() + "\n";
+            if std::env::var_os("UPDATE_RULES").is_some() {
+                std::fs::write(&path, &want).unwrap();
+            }
+            let have = std::fs::read_to_string(&path).unwrap_or_default();
+            assert!(have == want, "{json} is out of date: run UPDATE_RULES=1 cargo test");
         }
-        let have = std::fs::read_to_string(path).unwrap_or_default();
-        assert!(have == want, "physics.json is out of date: run UPDATE_RULES=1 cargo test");
     }
 
     /// Load the physics.me stdlib, parse it, generate IR, and verify
