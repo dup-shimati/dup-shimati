@@ -25,4 +25,5 @@ Thumbs.db
 # WAL data (never commit Tablet data)
 data/
 *.wal
+!rust-workspace/apsu/tests/fixtures/**/*.wal
 .tools/
