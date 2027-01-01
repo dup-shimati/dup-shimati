@@ -1,5 +1,7 @@
 package com.dupshimati.viewport
 
+import java.util.Locale
+
 /**
  * Dup Shimati - Kotlin Multiplatform Compose Viewport
  *
@@ -53,7 +55,7 @@ sealed class MEValue {
 
     fun display(): String = when (this) {
         is IntValue -> value.toString()
-        is FloatValue -> "%.6g".format(value)
+        is FloatValue -> "%.6g".format(Locale.ROOT, value)
         is BoolValue -> if (value) "true" else "false"
         is EnumValue -> value
     }

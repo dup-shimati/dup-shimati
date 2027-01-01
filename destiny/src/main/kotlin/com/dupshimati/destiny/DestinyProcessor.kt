@@ -3,6 +3,7 @@ package com.dupshimati.destiny
 import com.dupshimati.destiny.engine.tier1.ExactPhysics
 import com.dupshimati.destiny.engine.tier3.ScalingEstimates
 import com.dupshimati.destiny.model.*
+import java.util.Locale
 import java.time.Instant
 
 /**
@@ -135,7 +136,7 @@ object DestinyProcessor {
             judgeId = 6,
             judgeName = "Observability",
             passed = bioViability > 0.0,
-            reason = if (bioViability > 0.0) "observers can exist (viability=${"%.3f".format(bioViability)})"
+            reason = if (bioViability > 0.0) "observers can exist (viability=${"%.3f".format(Locale.ROOT, bioViability)})"
                      else "no biological viability: no observers",
         ),
         // Judge 7: Self-Consistency
@@ -191,16 +192,16 @@ fun main() {
     println("Atomic binding:      ${destiny.atomicBinding.value}")
     println("Stellar formation:   ${destiny.stellarFormation.value}")
     println("Molecular chemistry: ${destiny.molecularChemistry.value}")
-    println("Thermodynamic cost:  ${"%.3f".format(destiny.thermodynamicCost.value)}x")
+    println("Thermodynamic cost:  ${"%.3f".format(Locale.ROOT, destiny.thermodynamicCost.value)}x")
     println("Degrees of freedom:  ${destiny.degreesOfFreedom.value}")
     println("Force law exponent:  ${destiny.forceLawExponent.value}")
-    println("Planck bridge:       ${"%.1f".format(destiny.planckBridgeOrders.value)} orders")
+    println("Planck bridge:       ${"%.1f".format(Locale.ROOT, destiny.planckBridgeOrders.value)} orders")
     println()
     println("--- Tier 3 (SCALING) ---")
-    println("DNA stability:       ${"%.3f".format(destiny.dnaStability.value)}")
-    println("Synaptic efficiency: ${"%.3f".format(destiny.synapticEfficiency.value)}")
-    println("Biological viability:${"%.3f".format(destiny.biologicalViability.value)}")
-    println("Lifespan scaling:    ${"%.3f".format(destiny.lifespanScaling.value)}x")
+    println("DNA stability:       ${"%.3f".format(Locale.ROOT, destiny.dnaStability.value)}")
+    println("Synaptic efficiency: ${"%.3f".format(Locale.ROOT, destiny.synapticEfficiency.value)}")
+    println("Biological viability:${"%.3f".format(Locale.ROOT, destiny.biologicalViability.value)}")
+    println("Lifespan scaling:    ${"%.3f".format(Locale.ROOT, destiny.lifespanScaling.value)}x")
     println()
     println("--- ANNUNA JUDGMENT ---")
     destiny.annunaVerdicts.forEach { v ->
@@ -209,5 +210,5 @@ fun main() {
     }
     println()
     println("All Annuna passed:   ${destiny.allAnnunaPassed}")
-    println("Overall viability:   ${"%.3f".format(destiny.overallViability)}")
+    println("Overall viability:   ${"%.3f".format(Locale.ROOT, destiny.overallViability)}")
 }
