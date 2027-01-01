@@ -6,26 +6,34 @@ Complete reference for `tablet.toml` configuration.
 
 ## Overview
 
-The Tablet reads its configuration from a TOML file. The default
-configuration file is at `config/tablet.toml` in the repository. The
-system searches for configuration in this order:
+The Tablet reads its configuration from a TOML file. The repository ships an
+example at `config/tablet.toml`.
 
-1. Path specified via `--config` flag
-2. `tablet.toml` in the current working directory
-3. `$HOME/.config/dup-shimati/tablet.toml`
-4. Built-in defaults (if no file is found)
-
-To get started, copy the default configuration:
+- `me-engine` reads the file named by `--config`, or `tablet.toml` in the
+  current directory.
+- `tablet` reads `tablet.toml` in the current directory.
+- Without a file, the built-in defaults apply.
 
 ```bash
 cp config/tablet.toml tablet.toml
-# or
-mkdir -p ~/.config/dup-shimati
-cp config/tablet.toml ~/.config/dup-shimati/tablet.toml
 ```
 
-All paths in the config file are relative to the config file's directory
-unless they are absolute paths.
+Relative paths resolve against the directory you run the command from.
+
+## What the engine reads today
+
+| Setting | Effect |
+|---------|--------|
+| `[tablet]` | Name and spec version in logs and `tablet info`. |
+| `[storage] wal_dir` | Where the decree log lives. |
+| `[holder] key_file` | Where the holder key lives. |
+| `[logging]` | `me-engine` logging. |
+| `[grpc]` | The local API. |
+| `[batch] mode`, `[crypto]` algorithm names | Printed by `tablet info` only. |
+
+Every other setting is accepted and has no effect yet. That includes the
+Argon2 cost settings: changing them does not change how the holder key is
+protected. The sections below describe what the other settings are meant for.
 
 ---
 
