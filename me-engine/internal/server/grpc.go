@@ -5,7 +5,6 @@
 package server
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"sync"
@@ -35,6 +34,7 @@ type TabletServer struct {
 	abzu     *bridge.AbzuHandle
 	dead     bool
 	readOnly bool
+	closed   bool // set by Close; a later change could not be saved
 }
 
 // NewTabletServer creates a server in memory-only mode (for tests).
@@ -113,6 +113,7 @@ func newServer(reg *me.Registry, abzu *bridge.AbzuHandle) *TabletServer {
 func (s *TabletServer) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.closed = true
 	if s.abzu != nil {
 		s.abzu.Close()
 		s.abzu = nil
@@ -136,6 +137,9 @@ func (s *TabletServer) SetMe(meID string, val me.Value) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if s.closed {
+		return fmt.Errorf("Tablet is closed")
+	}
 	if s.dead {
 		return fmt.Errorf("Tablet is dead")
 	}
@@ -292,17 +296,4 @@ type HealthReport struct {
 	GatePosition uint8
 	Persisted    bool
 	IsDead       bool
-}
-
-// Serve starts the gRPC service on the given address.
-// Use grpcservice.NewService() for the full gRPC wrapper.
-// This method provides a convenience entrypoint that delegates to grpcservice.
-func (s *TabletServer) Serve(ctx context.Context, addr string, reg *me.Registry) error {
-	if addr == "" {
-		return fmt.Errorf("gRPC listen address not configured")
-	}
-	// Note: Full gRPC with protoc-generated stubs requires running:
-	//   protoc --go_out=. --go-grpc_out=. proto/dup_shimati/v1/service.proto
-	// Until then, the grpcservice.Service serves a TCP health endpoint.
-	return fmt.Errorf("gRPC listen address configured but grpcservice not wired into main; use grpcservice.NewService()")
 }

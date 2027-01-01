@@ -91,10 +91,10 @@ file = ""
 redact_sensitive = true
 
 [grpc]
-# gRPC server listen address (for Destiny Processor integration).
-# Empty = disabled.
+# Unix socket for the API, served by me-engine --headless. Empty = disabled.
+# Only your user can connect. See docs/configuration-guide.md.
 listen_addr = ""
-# listen_addr = "127.0.0.1:9090"
+# listen_addr = "unix:///Users/you/.dup-shimati/api.sock"
 # Maximum message size in bytes.
 max_message_bytes = 4194304  # 4 MB
 

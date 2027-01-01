@@ -49,6 +49,7 @@ The codebase aims for the following properties. These are design goals, not guar
 ### Known Limitations
 
 - The FFI boundary (Rust to Go via CGo) passes raw pointers. Buffer sizes are validated but the interface is inherently `unsafe`.
+- The API socket has no authentication beyond file permissions. While the engine holds the unlocked holder key, any program running as your user can write signed decrees through it.
 - The turtle trap honeypot logs unauthorized access attempts but does not enforce access control on its own.
 - Argon2id parameters (128MB, 3 iterations) are tuned for 2024-era hardware. These may need adjustment for your threat model and deployment environment.
 - The cryptographic implementations depend on third-party Rust crates. Their correctness and security are inherited, not independently verified by this project.

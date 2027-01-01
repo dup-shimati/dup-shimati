@@ -235,3 +235,14 @@ func TestCGoMissingKeyFailsClosed(t *testing.T) {
 		t.Fatal("opened a WAL without its key")
 	}
 }
+
+func TestCGoSetAfterCloseFails(t *testing.T) {
+	s, err := openTest(filepath.Join(t.TempDir(), "wal"), "right")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if err := s.SetMe("spatial_dimensions", me.IntVal(5)); err == nil {
+		t.Fatal("SetMe reported success for a change that was never saved")
+	}
+}

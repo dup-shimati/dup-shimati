@@ -325,33 +325,27 @@ setting should only be used during local development and debugging.
 
 ---
 
-## [grpc] -gRPC Server
+## [grpc] - local API
 
 ```toml
 [grpc]
 listen_addr = ""
-# listen_addr = "127.0.0.1:9090"
+# listen_addr = "unix:///Users/you/.dup-shimati/api.sock"
 max_message_bytes = 4194304
 ```
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `listen_addr` | string | `""` (disabled) | gRPC server listen address. Empty = gRPC disabled. Set to `127.0.0.1:9090` for local use. |
-| `max_message_bytes` | integer | `4194304` (4 MB) | Maximum gRPC message size in bytes. |
+| `listen_addr` | string | `""` (disabled) | `unix:///absolute/path` of the API socket. Any other form stops startup. |
+| `max_message_bytes` | integer | `4194304` (4 MB) | Largest request the engine accepts. |
 
-The gRPC server exposes the 50 Named Operations as RPC methods, defined
-in `proto/dup_shimati/v1/service.proto`. It is used by:
+Only `me-engine --headless` serves the API. `SetMe`, `ReadState` and `HealthCheck` work. The other methods in `proto/dup_shimati/v1/service.proto` return `Unimplemented`.
 
-- The Kotlin Destiny Processor (for computing destinies)
-- Remote viewports (Compose Desktop/Mobile)
-- Edubba replication (leader-follower decree streaming)
+### Who can connect
 
-### Network Security
+The socket's directory is the access control. The engine creates it with mode 0700 and refuses a directory that others can enter or that you do not own. Only your user and root can connect. There is no network access.
 
-When `listen_addr` is set to a non-loopback address:
-- Use TLS (configure certificate path separately)
-- Ensure firewall rules restrict access
-- Consider VPN for remote access
+Start the engine with `TABLET_PASSPHRASE` to save changes. Every program running as your user can then write signed changes without the passphrase, as with `ssh-agent`. Without the variable the API is read-only and returns default values, because the saved ones stay encrypted.
 
 ---
 
@@ -468,7 +462,7 @@ file = "/var/log/dup-shimati/tablet.log"
 redact_sensitive = true
 
 [grpc]
-listen_addr = "127.0.0.1:9090"
+listen_addr = "unix:///var/lib/dup-shimati/run/api.sock"
 ```
 
 ### Minimal Development Setup
