@@ -224,8 +224,7 @@ domain physics {
       // Orders of magnitude between compact radius and Planck length
       // log10(compact_radius / planck_length)
       if planck_length > 0.0 && compact_radius_meters > 0.0 {
-        // Use log base 10
-        self = 0.0 // placeholder: actual log10 computation in engine
+        self = log10(compact_radius_meters / planck_length)
       } else {
         self = 0.0
       }
