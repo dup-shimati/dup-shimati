@@ -57,6 +57,9 @@ func main() {
 	srv := server.NewTabletServer(reg)
 	if pass := []byte(os.Getenv("TABLET_PASSPHRASE")); len(pass) > 0 {
 		_ = os.Unsetenv("TABLET_PASSPHRASE")
+		if _, err := os.Stat(cfg.Holder.KeyFile); os.IsNotExist(err) {
+			fmt.Fprintf(os.Stderr, "creating holder key %s, keep this passphrase\n", cfg.Holder.KeyFile)
+		}
 		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass)
 		clear(pass)
 		if err != nil {

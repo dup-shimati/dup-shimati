@@ -24,6 +24,12 @@ tablet --config /path/to/tablet.toml <command>
 If no config file is found, sensible defaults are used (in-memory mode, no
 persistence).
 
+## Persistence
+
+Set `TABLET_PASSPHRASE` to keep changes between runs. The first run creates the holder key at `holder.key_file` and later runs need the same passphrase. Changes go to the encrypted WAL in `storage.wal_dir`. Without the variable the CLI runs in memory.
+
+If a crash leaves an incomplete record, the next run copies the segment to a `.torn` file and then cuts the record.
+
 ---
 
 ## Commands
