@@ -20,7 +20,7 @@ func TestSessionDescend(t *testing.T) {
 	if s.CurrentGate != AnKi {
 		t.Fatalf("expected AnKi, got %d", s.CurrentGate)
 	}
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		err := s.Descend()
 		if err != nil {
 			t.Fatalf("descend %d failed: %v", i+1, err)
@@ -38,7 +38,7 @@ func TestSessionDescend(t *testing.T) {
 func TestSessionAscend(t *testing.T) {
 	s := NewSession()
 	s.CurrentGate = Annuna
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		err := s.Ascend()
 		if err != nil {
 			t.Fatalf("ascend %d failed: %v", i+1, err)
@@ -87,7 +87,7 @@ func TestProjectStripsLayers(t *testing.T) {
 	})
 	_ = reg.Register(&me.Definition{
 		ID: "orbital_stability", Description: "Orbits stable",
-		Domain: me.DomainBoolean,
+		Domain:  me.DomainBoolean,
 		Default: me.BoolVal(true), Computed: true,
 	})
 

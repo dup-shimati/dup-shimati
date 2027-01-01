@@ -5,8 +5,9 @@
 // proto/dup_shimati/v1/service.proto.
 //
 // Build:
-//   protoc --go_out=. --go-grpc_out=. proto/dup_shimati/v1/service.proto
-//   go build ./...
+//
+//	protoc --go_out=. --go-grpc_out=. proto/dup_shimati/v1/service.proto
+//	go build ./...
 //
 // Until protoc is run, this package compiles but the Serve() function
 // returns an error. The TabletServer's direct Go API is used instead.

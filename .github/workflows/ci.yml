@@ -81,6 +81,8 @@ jobs:
       - name: Vet
         working-directory: me-engine
         run: go vet ./...
+      - name: Format
+        run: test -z "$(gofmt -l me-engine viewport/tui | tee /dev/stderr)"
       - name: Test with race detector
         working-directory: me-engine
         run: go test -race ./...

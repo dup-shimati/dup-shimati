@@ -290,7 +290,7 @@ func parseValue(s string) me.Value {
 	return me.EnumVal(s)
 }
 
-func fatal(format string, args ...interface{}) {
+func fatal(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, "FATAL: "+format+"\n", args...)
 	os.Exit(1)
 }

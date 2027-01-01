@@ -41,9 +41,9 @@ func RegisterAll(reg *me.Registry) error {
 		{
 			ID: "compact_topology", Name: "Compact Topology",
 			Group: 1, Domain: me.DomainEnum,
-			EnumValues: []string{"calabi_yau_3", "g2_holonomy", "spin7", "toroidal", "orbifold", "custom"},
-			Default:    me.EnumVal("g2_holonomy"),
-			DependsOn:  []string{"compact_dimensions"},
+			EnumValues:  []string{"calabi_yau_3", "g2_holonomy", "spin7", "toroidal", "orbifold", "custom"},
+			Default:     me.EnumVal("g2_holonomy"),
+			DependsOn:   []string{"compact_dimensions"},
 			Description: "Topology of compactified dimensions",
 		},
 

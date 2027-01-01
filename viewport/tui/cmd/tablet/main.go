@@ -357,10 +357,7 @@ func (m model) View() string {
 	// Decree log (last 5 entries).
 	b.WriteString(headerStyle.Render("Decree Log") + "\n")
 	b.WriteString(sep + "\n")
-	logStart := len(m.decreeLog) - 5
-	if logStart < 0 {
-		logStart = 0
-	}
+	logStart := max(len(m.decreeLog)-5, 0)
 	for _, entry := range m.decreeLog[logStart:] {
 		b.WriteString(gateInactiveStyle.Render("  "+entry) + "\n")
 	}

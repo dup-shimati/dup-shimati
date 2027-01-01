@@ -37,7 +37,7 @@ import (
 type Role int
 
 const (
-	RoleLeader   Role = iota
+	RoleLeader Role = iota
 	RoleFollower
 )
 

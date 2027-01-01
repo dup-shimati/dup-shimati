@@ -22,9 +22,9 @@ type Collector struct {
 	srv *server.TabletServer
 
 	// Counters (monotonically increasing).
-	decreesTotal         uint64
-	candidatesPromoted   uint64
-	candidatesRejected   uint64
+	decreesTotal       uint64
+	candidatesPromoted uint64
+	candidatesRejected uint64
 
 	// Snapshot of last health check.
 	lastHealth server.HealthReport
