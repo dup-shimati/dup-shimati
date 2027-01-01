@@ -304,6 +304,30 @@ pub unsafe extern "C" fn apsu_open_holder(
     pass_len: usize,
     out: *mut *mut ApsuHandle,
 ) -> i32 {
+    let cost = nammu::kdf::KdfParams::default();
+    unsafe {
+        apsu_open_holder_with(path, key_path, pass, pass_len, cost.memory_kib, cost.iterations, cost.lanes, out)
+    }
+}
+
+/// `apsu_open_holder` with the Argon2 cost for a key that does not exist yet.
+/// An existing key file keeps the settings it was created with.
+///
+/// Returns -15 when a new key is needed and the settings are out of range.
+///
+/// # Safety
+/// As for `apsu_open_holder`.
+#[no_mangle]
+pub unsafe extern "C" fn apsu_open_holder_with(
+    path: *const std::os::raw::c_char,
+    key_path: *const std::os::raw::c_char,
+    pass: *const u8,
+    pass_len: usize,
+    memory_kib: u32,
+    iterations: u32,
+    lanes: u32,
+    out: *mut *mut ApsuHandle,
+) -> i32 {
     if path.is_null() || key_path.is_null() || pass.is_null() || out.is_null() {
         return -11;
     }
@@ -315,7 +339,8 @@ pub unsafe extern "C" fn apsu_open_holder(
     };
     let pass = unsafe { slice::from_raw_parts(pass, pass_len) };
 
-    match open_holder(path.as_ref(), key_path.as_ref(), pass) {
+    let cost = nammu::kdf::KdfParams { memory_kib, iterations, lanes };
+    match open_holder(path.as_ref(), key_path.as_ref(), pass, cost) {
         Ok(handle) => {
             unsafe { *out = Box::into_raw(Box::new(handle)) };
             0
@@ -328,6 +353,7 @@ fn open_holder(
     path: &std::path::Path,
     key_path: &std::path::Path,
     pass: &[u8],
+    cost: nammu::kdf::KdfParams,
 ) -> Result<ApsuHandle, i32> {
     use nammu::holder;
     const KEY_ERROR: i32 = -14;
@@ -342,7 +368,8 @@ fn open_holder(
         if path.join("segment_000000.wal").exists() {
             return Err(KEY_ERROR);
         }
-        holder::key_generate(pass, key_path).map_err(|_| KEY_ERROR)?;
+        cost.check().map_err(|_| -15)?;
+        holder::key_generate_with(pass, key_path, cost).map_err(|_| KEY_ERROR)?;
     }
     // Keypair and salt must come from the same read of the key file.
     let store = std::fs::read(key_path).map_err(|_| KEY_ERROR)?;
@@ -350,7 +377,7 @@ fn open_holder(
         rmp_serde::from_slice(&store).map_err(|_| KEY_ERROR)?;
     let keypair = store.unlock(pass).map_err(|_| KEY_ERROR)?;
     let seal_key = zeroize::Zeroizing::new(
-        holder::derive_seal_key(pass, &store.salt).map_err(|_| KEY_ERROR)?,
+        holder::derive_seal_key_with(pass, &store.salt, store.params()).map_err(|_| KEY_ERROR)?,
     );
     let wal = Wal::open_authored(path, *seal_key, keypair.public_key())
         .map_err(|e| error_to_code(&e))?;

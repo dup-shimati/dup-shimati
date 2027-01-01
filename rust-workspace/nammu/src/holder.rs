@@ -14,7 +14,7 @@
 use std::path::Path;
 use std::fs;
 
-use crate::kdf::EncryptedKeyStore;
+use crate::kdf::{EncryptedKeyStore, KdfParams};
 use crate::sign::Keypair;
 use crate::error::NammuResult;
 use crate::security;
@@ -23,6 +23,11 @@ use crate::security;
 ///
 /// Returns the public key fingerprint (first 4 hex bytes).
 pub fn key_generate(passphrase: &[u8], path: &Path) -> NammuResult<String> {
+    key_generate_with(passphrase, path, KdfParams::default())
+}
+
+/// `key_generate` with other Argon2 cost settings.
+pub fn key_generate_with(passphrase: &[u8], path: &Path, params: KdfParams) -> NammuResult<String> {
     if path.exists() {
         return Err(crate::error::NammuError::KeyError {
             reason: format!("key file already exists: {}", path.display()),
@@ -40,7 +45,7 @@ pub fn key_generate(passphrase: &[u8], path: &Path) -> NammuResult<String> {
     let kp = Keypair::generate()?;
 
     // Create the encrypted keystore
-    let store = EncryptedKeyStore::create(&kp, passphrase)?;
+    let store = EncryptedKeyStore::create_with(&kp, passphrase, params)?;
 
     // Serialize and save
     let bytes = rmp_serde::to_vec(&store).map_err(|e| crate::error::NammuError::KeyError {
@@ -129,12 +134,21 @@ pub fn derive_seal_key(
     passphrase: &[u8],
     salt: &[u8; crate::kdf::SALT_LEN],
 ) -> NammuResult<[u8; 32]> {
+    derive_seal_key_with(passphrase, salt, KdfParams::default())
+}
+
+/// `derive_seal_key` with the cost settings of the holder keystore.
+pub fn derive_seal_key_with(
+    passphrase: &[u8],
+    salt: &[u8; crate::kdf::SALT_LEN],
+    params: KdfParams,
+) -> NammuResult<[u8; 32]> {
     let context = b"dup-shimati-wal-seal-v1";
     let mut combined = Vec::with_capacity(passphrase.len() + context.len());
     combined.extend_from_slice(passphrase);
     combined.extend_from_slice(context);
 
-    let key = crate::kdf::derive_key(&combined, salt);
+    let key = crate::kdf::derive_key_with(&combined, salt, params);
 
     // Zeroize combined (holds the passphrase).
     combined.fill(0);
