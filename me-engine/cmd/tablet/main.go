@@ -25,7 +25,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dup-shimati/dup-shimati/me-engine/internal/bridge"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/config"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/me"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/operations"
@@ -53,6 +52,17 @@ func main() {
 		fatal("register ME: %v", err)
 	}
 
+	if cmd == "key-gen" || cmd == "key-show" {
+		pass := []byte(os.Getenv("TABLET_PASSPHRASE"))
+		_ = os.Unsetenv("TABLET_PASSPHRASE")
+		err := keyCommand(os.Stdout, cmd, cfg, reg, pass)
+		clear(pass)
+		if err != nil {
+			fatal("%s: %v", cmd, err)
+		}
+		return
+	}
+
 	// TABLET_PASSPHRASE unlocks the holder key and persists changes.
 	// Without it the CLI runs in memory.
 	srv := server.NewTabletServer(reg)
@@ -61,9 +71,7 @@ func main() {
 		if _, err := os.Stat(cfg.Holder.KeyFile); os.IsNotExist(err) {
 			fmt.Fprintf(os.Stderr, "creating holder key %s, keep this passphrase\n", cfg.Holder.KeyFile)
 		}
-		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass, bridge.KdfParams{
-			MemoryKiB: cfg.Crypto.Argon2MemoryKB, Iterations: cfg.Crypto.Argon2Iterations, Lanes: cfg.Crypto.Argon2Parallelism,
-		})
+		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass, kdfParams(cfg))
 		clear(pass)
 		if err != nil {
 			fatal("open tablet: %v", err)
@@ -76,15 +84,6 @@ func main() {
 	disp := operations.NewDispatcher(reg, srvCfg)
 
 	switch cmd {
-	case "key-gen":
-		fmt.Println("Key generation requires Rust FFI (nammu::holder::key_generate).")
-		fmt.Printf("Key file path: %s\n", cfg.Holder.KeyFile)
-		fmt.Println("Use the Rust CLI or call the FFI function directly.")
-
-	case "key-show":
-		fmt.Println("Key display requires Rust FFI (nammu::holder::key_show).")
-		fmt.Printf("Key file path: %s\n", cfg.Holder.KeyFile)
-
 	case "claim":
 		r := disp.Execute(operations.Request{Op: operations.OpHegal, ConfigID: "cli-holder"})
 		printResult("HEGAL (Claim)", r)

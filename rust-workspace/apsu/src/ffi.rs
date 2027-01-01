@@ -401,6 +401,37 @@ fn lock_dir(dir: &std::path::Path) -> std::io::Result<std::fs::File> {
     Ok(file)
 }
 
+/// Write the fingerprint of the key in `key_path` to `out` as a C string.
+/// No passphrase is needed. Returns -14 when there is no readable key, -13
+/// when `out` is too small.
+///
+/// # Safety
+/// `key_path` must be a valid C string, `out` -> `out_len` writable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn apsu_key_fingerprint(
+    key_path: *const std::os::raw::c_char,
+    out: *mut u8,
+    out_len: usize,
+) -> i32 {
+    if key_path.is_null() || out.is_null() {
+        return -11;
+    }
+    let Ok(key_path) = (unsafe { CStr::from_ptr(key_path) }).to_str() else {
+        return -12;
+    };
+    let Ok(info) = nammu::holder::key_show(key_path.as_ref()) else {
+        return -14;
+    };
+    let text = info.fingerprint.as_bytes();
+    if text.len() >= out_len {
+        return -13;
+    }
+    let out = unsafe { slice::from_raw_parts_mut(out, out_len) };
+    out[..text.len()].copy_from_slice(text);
+    out[text.len()] = 0;
+    0
+}
+
 /// Sign `payload` with the holder key and append it as an ASARU decree.
 ///
 /// # Safety

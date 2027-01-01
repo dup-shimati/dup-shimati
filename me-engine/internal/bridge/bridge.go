@@ -26,6 +26,7 @@ typedef struct ApsuHandle ApsuHandle;
 extern int32_t apsu_open(const char* path, ApsuHandle** out);
 extern int32_t apsu_open_encrypted(const char* path, const uint8_t* key, ApsuHandle** out);
 extern void apsu_close(ApsuHandle* handle);
+extern int32_t apsu_key_fingerprint(const char* key_path, uint8_t* out, size_t out_len);
 extern int32_t apsu_open_holder_with(const char* path, const char* key_path, const uint8_t* pass, size_t pass_len, uint32_t memory_kib, uint32_t iterations, uint32_t lanes, ApsuHandle** out);
 extern int32_t apsu_commit(ApsuHandle* handle, const uint8_t* payload, size_t len);
 extern int32_t apsu_replay_next(ApsuHandle* handle, uint8_t* buf_out, size_t buf_len, size_t* bytes_written);
@@ -173,6 +174,18 @@ func AbzuOpenHolder(walDir, keyFile string, passphrase []byte, kdf KdfParams) (*
 		return nil, fmt.Errorf("apsu_open_holder failed: %d", rc)
 	}
 	return &AbzuHandle{ptr: ptr}, nil
+}
+
+// KeyFingerprint returns the short public key fingerprint of a holder key file.
+func KeyFingerprint(keyFile string) (string, error) {
+	cKey := C.CString(keyFile)
+	defer C.free(unsafe.Pointer(cKey))
+
+	var out [64]byte
+	if rc := C.apsu_key_fingerprint(cKey, (*C.uint8_t)(unsafe.Pointer(&out[0])), C.size_t(len(out))); rc != 0 {
+		return "", fmt.Errorf("read holder key %s: error %d", keyFile, rc)
+	}
+	return C.GoString((*C.char)(unsafe.Pointer(&out[0]))), nil
 }
 
 // Commit signs payload with the holder key and appends it as a decree.

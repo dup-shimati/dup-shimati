@@ -36,48 +36,29 @@ If a crash leaves an incomplete record, the next run copies the segment to a `.t
 
 ### key-gen
 
-Generate a new holder Ed25519 keypair.
-
-**Syntax:** `tablet key-gen`
-
-**Operation:** Holder key generation (via Nammu FFI)
-
-**Description:** Creates a new Ed25519 signing keypair. The private key is
-encrypted with Argon2id-derived key from a passphrase you provide, then saved
-to the path specified in `config.holder.key_file`.
-
-**Example:**
+Create the holder key.
 
 ```bash
-$ tablet key-gen
-Key generation requires Rust FFI (nammu::holder::key_generate).
-Key file path: ./data/holder.key
-Use the Rust CLI or call the FFI function directly.
+$ TABLET_PASSPHRASE='...' tablet key-gen
+holder:3fa9... ./data/holder.key
 ```
 
-**Notes:** Full key generation requires the Rust CGo bridge to be linked. In
-standalone CLI mode, this command shows the configured key file path.
+The Ed25519 private key is encrypted with a key that Argon2id derives from
+`TABLET_PASSPHRASE` and saved to `[holder] key_file`. Keep the passphrase:
+there is no way to recover the key without it. An existing key is never
+replaced. Setting `TABLET_PASSPHRASE` on any other command creates the key
+too, if it is missing.
 
 ---
 
 ### key-show
 
-Show the holder's public key fingerprint.
+Print the fingerprint of the holder's public key. No passphrase is needed.
 
-**Operation:** N/A (utility command)
-
+```bash
+$ tablet key-show
+holder:3fa9... ./data/holder.key
 ```
-tablet key-show
-```
-
-**Example output:**
-
-```
-Key file path: ./data/holder.key
-```
-
-**Notes:** Displays the configured key file path. Full key display requires
-the Rust CGo bridge.
 
 ---
 
@@ -105,7 +86,6 @@ $ tablet claim
 | Message | Cause | Fix |
 |---------|-------|-----|
 | `tablet already claimed` | Another holder key is bound | Use `tablet info` to see current holder |
-| `key file not found` | No keypair at configured path | Run `tablet key-gen` first |
 
 ---
 
