@@ -24,6 +24,70 @@ mod integration_tests {
     use crate::parser;
     use crate::codegen;
 
+    const PHYSICS: &str = include_str!("../../stdlib/physics.me");
+
+    /// A rule may read only what it declares. A `let` name that reaches
+    /// PUSH_ME would be looked up as a value that does not exist.
+    #[test]
+    fn rules_read_only_their_declared_inputs() {
+        let ir = codegen::generate(&parser::parse(PHYSICS).unwrap());
+        for def in &ir.domains[0].me_defs {
+            for i in def.effect_bytecode.iter().flatten().filter(|i| i.op == "PUSH_ME") {
+                let name = i.operand_str.as_ref().unwrap();
+                assert!(def.depends_on.contains(name), "{} reads undeclared {name}", def.id);
+            }
+        }
+    }
+
+    /// There is no call instruction in the engine, so a call must survive
+    /// compilation for the loader to reject it.
+    #[test]
+    fn a_function_call_is_not_dropped() {
+        let src = "domain d { computed me x { type: float64 effect: |\n self = log(2.0)\n | fidelity: EXACT } }";
+        let ir = codegen::generate(&parser::parse(src).unwrap());
+        let ops: Vec<_> = ir.domains[0].me_defs[0].effect_bytecode.iter().flatten().map(|i| i.op.as_str()).collect();
+        assert!(ops.contains(&"CALL"), "{ops:?}");
+    }
+
+    fn ops_of(effect: &str) -> Vec<String> {
+        let src = format!("domain d {{ computed me x {{ type: float64 depends_on: [a] effect: |\n{effect}\n | fidelity: EXACT }} }}");
+        let ir = codegen::generate(&parser::parse(&src).unwrap());
+        ir.domains[0].me_defs[0].effect_bytecode.iter().flatten().map(|i| i.op.clone()).collect()
+    }
+
+    #[test]
+    fn log10_compiles_to_its_own_instruction() {
+        assert_eq!(ops_of("self = log10(a)"), ["PUSH_ME", "LOG10", "STORE_SELF", "HALT"]);
+    }
+
+    /// Constructs the compiler cannot express must not turn into a wrong value.
+    #[test]
+    fn unsupported_constructs_are_left_for_the_loader_to_reject() {
+        assert!(ops_of("match a { other => 1.0, _ => 2.0 }").contains(&"UNSUPPORTED".into()));
+        assert!(ops_of("self = 1.0\n let b = self\n self = 2.0\n self = b").contains(&"UNSUPPORTED".into()));
+    }
+
+    /// A `_` arm written first must still end the match.
+    #[test]
+    fn an_early_wildcard_arm_does_not_fall_through() {
+        let ops = ops_of("match a { _ => 1.0, 2 => 3.0 }");
+        let second = ops.iter().position(|o| o == "STORE_SELF").unwrap() + 1;
+        assert_eq!(ops[second], "JMP", "{ops:?}");
+    }
+
+    /// The engine embeds the compiled rules. Regenerate them with
+    /// `UPDATE_RULES=1 cargo test` after editing physics.me.
+    #[test]
+    fn embedded_rules_match_physics_me() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../me-engine/pkg/domain/physics/physics.json");
+        let want = codegen::compile_to_json(PHYSICS).unwrap() + "\n";
+        if std::env::var_os("UPDATE_RULES").is_some() {
+            std::fs::write(path, &want).unwrap();
+        }
+        let have = std::fs::read_to_string(path).unwrap_or_default();
+        assert!(have == want, "physics.json is out of date: run UPDATE_RULES=1 cargo test");
+    }
+
     /// Load the physics.me stdlib, parse it, generate IR, and verify
     /// the output contains the expected domains, ME definitions, and constraints.
     #[test]

@@ -1,0 +1,1886 @@
+{
+  "domains": [
+    {
+      "name": "physics",
+      "me_defs": [
+        {
+          "id": "spatial_dimensions",
+          "type": "integer",
+          "min": 1.0,
+          "max": 26.0,
+          "min_inclusive": true,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": 3,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": "Number of large spatial dimensions",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "temporal_dimensions",
+          "type": "integer",
+          "min": 0.0,
+          "max": 3.0,
+          "min_inclusive": true,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": 1,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": "Number of temporal dimensions",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "compact_dimensions",
+          "type": "integer",
+          "min": 0.0,
+          "max": 22.0,
+          "min_inclusive": true,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": 7,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [
+            "spatial_dimensions"
+          ],
+          "fidelity": null,
+          "description": "Number of compactified dimensions",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "total_dimensions",
+          "type": "integer",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [
+            "spatial_dimensions",
+            "temporal_dimensions",
+            "compact_dimensions"
+          ],
+          "fidelity": null,
+          "description": "Total spacetime dimensionality",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "temporal_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "compact_radius_meters",
+          "type": "float64",
+          "min": 0.0,
+          "max": 0.001,
+          "min_inclusive": false,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": 1.616e-35,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": "Compactification radius in meters (Planck length default)",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "compact_topology",
+          "type": "enum",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": [
+            "calabi_yau_3",
+            "g2_holonomy",
+            "spin7",
+            "toroidal",
+            "orbifold",
+            "custom"
+          ],
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": "g2_holonomy",
+          "computed": false,
+          "depends_on": [
+            "compact_dimensions"
+          ],
+          "fidelity": null,
+          "description": "Topology of compactified dimensions",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "gravity_coupling",
+          "type": "float64",
+          "min": 0.0,
+          "max": 1.0,
+          "min_inclusive": false,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": 5.9e-39,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": "Gravitational coupling constant (dimensionless)",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "em_coupling",
+          "type": "float64",
+          "min": 0.0,
+          "max": 1.0,
+          "min_inclusive": false,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": 0.007297,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": "Electromagnetic fine structure constant",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "strong_coupling",
+          "type": "float64",
+          "min": 0.0,
+          "max": 2.0,
+          "min_inclusive": false,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": 0.118,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": "Strong force coupling at Z mass scale",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "weak_coupling",
+          "type": "float64",
+          "min": 0.0,
+          "max": 1.0,
+          "min_inclusive": false,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": 0.00001166,
+          "default_bool": null,
+          "default_str": null,
+          "computed": false,
+          "depends_on": [],
+          "fidelity": null,
+          "description": "Weak force Fermi constant (GeV^-2)",
+          "immutable": false,
+          "effect_bytecode": null
+        },
+        {
+          "id": "force_law_exponent",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions"
+          ],
+          "fidelity": "EXACT",
+          "description": "Gravitational force radial exponent",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 1,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "SUB",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "CAST_F64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "orbital_stability",
+          "type": "boolean",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions",
+            "force_law_exponent"
+          ],
+          "fidelity": "EXACT",
+          "description": "Whether stable closed orbits can exist",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "LTE",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "atomic_binding",
+          "type": "boolean",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions"
+          ],
+          "fidelity": "EXACT",
+          "description": "Whether atoms have bound electron states",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "LTE",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "stellar_formation",
+          "type": "boolean",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions",
+            "gravity_coupling"
+          ],
+          "fidelity": "EXACT",
+          "description": "Whether stars can form and persist",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "LTE",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "gravity_coupling",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "molecular_chemistry",
+          "type": "boolean",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "atomic_binding",
+            "em_coupling"
+          ],
+          "fidelity": "EXACT",
+          "description": "Whether stable molecules can form",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "atomic_binding",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "em_coupling",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.00001,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "thermodynamic_cost",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions",
+            "compact_dimensions"
+          ],
+          "fidelity": "EXACT",
+          "description": "Energy cost multiplier relative to 3+7 baseline",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "CAST_F64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 10.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "DIV",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "degrees_of_freedom_per_particle",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions"
+          ],
+          "fidelity": "EXACT",
+          "description": "Mechanical degrees of freedom per rigid particle",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "CAST_F64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "CAST_F64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "CAST_F64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "SUB",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "MUL",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 2.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "DIV",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "planck_length",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions",
+            "gravity_coupling"
+          ],
+          "fidelity": "SCALING",
+          "description": "Planck length in meters (approximate for d != 3)",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.616e-35,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "planck_bridge_orders",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "compact_radius_meters",
+            "planck_length"
+          ],
+          "fidelity": "EXACT",
+          "description": "Orders of magnitude from compact radius to Planck scale",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "planck_length",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_radius_meters",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 11
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 16
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_radius_meters",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "planck_length",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "DIV",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "LOG10",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "proton_tunneling_rate",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "spatial_dimensions",
+            "em_coupling"
+          ],
+          "fidelity": "SCALING",
+          "description": "Proton tunneling rate relative to 3D baseline",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 7
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 9
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 1.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "dna_stability",
+          "type": "float64",
+          "min": 0.0,
+          "max": 1.0,
+          "min_inclusive": true,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "molecular_chemistry",
+            "proton_tunneling_rate",
+            "spatial_dimensions"
+          ],
+          "fidelity": "SCALING",
+          "description": "DNA structural stability score [0=impossible, 1=robust]",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "molecular_chemistry",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NOT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 13
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 10
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 12
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.95,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 15
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "synaptic_efficiency",
+          "type": "float64",
+          "min": 0.0,
+          "max": 1.0,
+          "min_inclusive": true,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "molecular_chemistry",
+            "atomic_binding",
+            "spatial_dimensions"
+          ],
+          "fidelity": "SCALING",
+          "description": "Neural synaptic signaling efficiency [0=impossible, 1=optimal]",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "molecular_chemistry",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NOT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "atomic_binding",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NOT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 16
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 13
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 15
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.85,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 18
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "biological_viability",
+          "type": "float64",
+          "min": 0.0,
+          "max": 1.0,
+          "min_inclusive": true,
+          "max_inclusive": true,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "molecular_chemistry",
+            "dna_stability",
+            "synaptic_efficiency",
+            "thermodynamic_cost",
+            "stellar_formation"
+          ],
+          "fidelity": "SCALING",
+          "description": "Composite biological viability score",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "molecular_chemistry",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NOT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "stellar_formation",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NOT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 20
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "thermodynamic_cost",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 13
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 19
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "dna_stability",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "synaptic_efficiency",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "MUL",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "thermodynamic_cost",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "DIV",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 22
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        },
+        {
+          "id": "lifespan_scaling",
+          "type": "float64",
+          "min": null,
+          "max": null,
+          "min_inclusive": null,
+          "max_inclusive": null,
+          "enum_values": null,
+          "default_int": null,
+          "default_float": null,
+          "default_bool": null,
+          "default_str": null,
+          "computed": true,
+          "depends_on": [
+            "biological_viability",
+            "thermodynamic_cost"
+          ],
+          "fidelity": "SCALING",
+          "description": "Lifespan scaling relative to 3+1 baseline",
+          "immutable": false,
+          "effect_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "biological_viability",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "thermodynamic_cost",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP_IF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 11
+            },
+            {
+              "op": "PUSH_CONST_F64",
+              "operand_str": null,
+              "operand_f64": 0.0,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "JMP",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": 15
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "biological_viability",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "thermodynamic_cost",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "DIV",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "total_dimensionality_positive",
+          "applies_to": [
+            "spatial_dimensions",
+            "temporal_dimensions",
+            "compact_dimensions"
+          ],
+          "violation_message": "Total dimensionality must be at least 2"
+        },
+        {
+          "name": "bosonic_string_bound",
+          "applies_to": [
+            "spatial_dimensions",
+            "compact_dimensions"
+          ],
+          "violation_message": "Exceeds bosonic string theory dimensional bound (26)"
+        },
+        {
+          "name": "m_theory_topology",
+          "applies_to": [
+            "compact_dimensions",
+            "compact_topology"
+          ],
+          "violation_message": "Topology incompatible with compact dimension count"
+        }
+      ]
+    }
+  ]
+}

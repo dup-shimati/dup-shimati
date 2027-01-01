@@ -240,8 +240,8 @@ effect: |
 |
 ```
 
-`let` binds a value to a local name. The name is available for the rest
-of the effect block.
+`let` binds a value to a local name. The name lasts to the end of the block
+that declares it.
 
 #### self = -Assignment to Output
 
@@ -349,14 +349,9 @@ Available casts: `as float64`, `as integer`, `as boolean`.
 
 ### Function Calls
 
-Effect blocks can call built-in functions:
-
-```
-// Function call syntax
-let result = sqrt(x)
-let y = min(a, b)
-let z = max(a, b)
-```
+The engine has one function, `log10(x)`. The grammar accepts other calls such
+as `sqrt(x)`, but the engine refuses to load a rule that makes one. All
+arithmetic is floating point, including between integers.
 
 ### Accessing Dependencies
 

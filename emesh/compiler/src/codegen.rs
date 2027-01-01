@@ -197,38 +197,51 @@ fn gen_constraint(c: &ast::ConstraintDef) -> ConstraintIR {
 /// Compile an AST effect block to IR bytecode instructions.
 fn compile_effect(effect: &ast::EffectBlock) -> Vec<InstructionIR> {
     let mut instructions = Vec::new();
-    for stmt in &effect.statements {
-        compile_statement(stmt, &mut instructions);
-    }
+    compile_block(&effect.statements, &Lets::new(), &mut instructions);
     instructions.push(InstructionIR::simple("HALT"));
     instructions
 }
 
-fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
-    match stmt {
-        ast::Statement::Let { name: _name, value } => {
-            // Let bindings compile to: evaluate expr, store in named local.
-            // Since ME-byte has no named locals, we use PushMe/StoreSelf pattern.
-            // For simplicity, let bindings are treated as ME references in later use.
-            compile_expr(value, out);
-            // Drop the value (let bindings are used via ident references).
+/// `let` names in scope and the expressions they stand for.
+type Lets<'a> = std::collections::HashMap<&'a str, Vec<InstructionIR>>;
+
+/// Compile statements in order. A binding lasts to the end of its block.
+fn compile_block(stmts: &[ast::Statement], outer: &Lets<'_>, out: &mut Vec<InstructionIR>) {
+    let mut lets = outer.clone();
+    for stmt in stmts {
+        // There are no locals in ME-byte and expressions are pure, so a
+        // binding is inlined wherever its name appears.
+        if let ast::Statement::Let { name, value } = stmt {
+            let mut code = Vec::new();
+            compile_expr(value, &lets, &mut code);
+            // Inlining reads self at the point of use, which may be later.
+            if code.iter().any(|i| i.op == "PUSH_SELF") {
+                out.push(InstructionIR::simple("UNSUPPORTED"));
+            }
+            lets.insert(name.as_str(), code);
+        } else {
+            compile_statement(stmt, &lets, out);
         }
+    }
+}
+
+fn compile_statement(stmt: &ast::Statement, lets: &Lets<'_>, out: &mut Vec<InstructionIR>) {
+    match stmt {
+        ast::Statement::Let { .. } => unreachable!("compile_block handles let"),
         ast::Statement::Assign { value } => {
-            compile_expr(value, out);
+            compile_expr(value, lets, out);
             out.push(InstructionIR::simple("STORE_SELF"));
         }
         ast::Statement::If { cond, then, else_ } => {
             // Evaluate condition.
-            compile_expr(cond, out);
+            compile_expr(cond, lets, out);
             // If true, jump to then branch.
             let jmp_if_idx = out.len();
             out.push(InstructionIR::jump("JMP_IF", 0)); // Placeholder -> then
 
             // Else branch (falls through when condition is false).
             if let Some(else_stmts) = else_ {
-                for s in else_stmts {
-                    compile_statement(s, out);
-                }
+                compile_block(else_stmts, lets, out);
             }
             // Jump past then branch.
             let jmp_end_idx = out.len();
@@ -236,9 +249,7 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
 
             // Then branch (jumped to when condition is true).
             out[jmp_if_idx].operand_usize = Some(out.len());
-            for s in then {
-                compile_statement(s, out);
-            }
+            compile_block(then, lets, out);
 
             // Patch end jump to here.
             out[jmp_end_idx].operand_usize = Some(out.len());
@@ -253,11 +264,13 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
                 match &arm.pattern {
                     ast::Pattern::Wildcard => {
                         // Default arm: just compile the body.
-                        compile_expr(&arm.body, out);
+                        compile_expr(&arm.body, lets, out);
                         out.push(InstructionIR::simple("STORE_SELF"));
+                        end_jumps.push(out.len());
+                        out.push(InstructionIR::jump("JMP", 0));
                     }
                     ast::Pattern::Number(n) => {
-                        compile_expr(expr, out);
+                        compile_expr(expr, lets, out);
                         out.push(InstructionIR::push_f64(*n));
                         out.push(InstructionIR::simple("EQ"));
                         let jmp_idx = out.len();
@@ -267,17 +280,14 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
                         out.push(InstructionIR::jump("JMP", 0));
                         // Match: compile body.
                         out[jmp_idx].operand_usize = Some(out.len());
-                        compile_expr(&arm.body, out);
+                        compile_expr(&arm.body, lets, out);
                         out.push(InstructionIR::simple("STORE_SELF"));
                         end_jumps.push(out.len());
                         out.push(InstructionIR::jump("JMP", 0));
                         out[skip_idx].operand_usize = Some(out.len());
                     }
-                    ast::Pattern::Ident(_) => {
-                        // Named pattern: treat as wildcard for now.
-                        compile_expr(&arm.body, out);
-                        out.push(InstructionIR::simple("STORE_SELF"));
-                    }
+                    // Named patterns have no meaning in ME-byte yet.
+                    ast::Pattern::Ident(_) => out.push(InstructionIR::simple("UNSUPPORTED")),
                 }
             }
             let end_pos = out.len();
@@ -286,12 +296,12 @@ fn compile_statement(stmt: &ast::Statement, out: &mut Vec<InstructionIR>) {
             }
         }
         ast::Statement::Expr(expr) => {
-            compile_expr(expr, out);
+            compile_expr(expr, lets, out);
         }
     }
 }
 
-fn compile_expr(expr: &ast::Expr, out: &mut Vec<InstructionIR>) {
+fn compile_expr(expr: &ast::Expr, lets: &Lets<'_>, out: &mut Vec<InstructionIR>) {
     match expr {
         ast::Expr::Literal(lit) => match lit {
             ast::Literal::Integer(v) => out.push(InstructionIR::push_i64(*v)),
@@ -307,15 +317,16 @@ fn compile_expr(expr: &ast::Expr, out: &mut Vec<InstructionIR>) {
                 out.push(InstructionIR::push_me(&name));
             }
         },
-        ast::Expr::Ident(name) => {
-            out.push(InstructionIR::push_me(name));
-        }
+        ast::Expr::Ident(name) => match lets.get(name.as_str()) {
+            Some(code) => out.extend(code.iter().cloned()),
+            None => out.push(InstructionIR::push_me(name)),
+        },
         ast::Expr::SelfRef => {
             out.push(InstructionIR::simple("PUSH_SELF"));
         }
         ast::Expr::BinOp { op, left, right } => {
-            compile_expr(left, out);
-            compile_expr(right, out);
+            compile_expr(left, lets, out);
+            compile_expr(right, lets, out);
             let op_name = match op {
                 ast::BinOp::Add => "ADD",
                 ast::BinOp::Sub => "SUB",
@@ -333,7 +344,7 @@ fn compile_expr(expr: &ast::Expr, out: &mut Vec<InstructionIR>) {
             out.push(InstructionIR::simple(op_name));
         }
         ast::Expr::UnaryOp { op, operand } => {
-            compile_expr(operand, out);
+            compile_expr(operand, lets, out);
             match op {
                 ast::UnaryOp::Not => out.push(InstructionIR::simple("NOT")),
                 ast::UnaryOp::Neg => {
@@ -343,20 +354,22 @@ fn compile_expr(expr: &ast::Expr, out: &mut Vec<InstructionIR>) {
                 }
             }
         }
-        ast::Expr::Call { func: _func, args } => {
-            // Push args, then emit a call. Since ME-byte has no CALL instruction,
-            // we handle known functions inline.
+        // ME-byte has no call instruction. Emit it anyway so that the loader
+        // rejects the rule instead of running it without the function.
+        ast::Expr::Call { func, args } => {
             for arg in args {
-                compile_expr(arg, out);
+                compile_expr(arg, lets, out);
             }
-            // Built-in functions could be expanded here.
-            // For now, treat as identity (single-arg functions).
-            if args.is_empty() {
-                out.push(InstructionIR::push_f64(0.0));
+            if func == "log10" && args.len() == 1 {
+                out.push(InstructionIR::simple("LOG10"));
+                return;
             }
+            let mut call = InstructionIR::simple("CALL");
+            call.operand_str = Some(func.clone());
+            out.push(call);
         }
         ast::Expr::Cast { expr, target } => {
-            compile_expr(expr, out);
+            compile_expr(expr, lets, out);
             let cast_op = match target {
                 ast::MeType::Float64 => "CAST_F64",
                 ast::MeType::Integer => "CAST_I64",
@@ -367,7 +380,7 @@ fn compile_expr(expr: &ast::Expr, out: &mut Vec<InstructionIR>) {
         }
         ast::Expr::List(items) => {
             for item in items {
-                compile_expr(item, out);
+                compile_expr(item, lets, out);
             }
         }
         ast::Expr::In { value, set } => {
@@ -377,21 +390,21 @@ fn compile_expr(expr: &ast::Expr, out: &mut Vec<InstructionIR>) {
                     out.push(InstructionIR::push_bool(false));
                 } else {
                     // First item: value == items[0]
-                    compile_expr(value, out);
-                    compile_expr(&items[0], out);
+                    compile_expr(value, lets, out);
+                    compile_expr(&items[0], lets, out);
                     out.push(InstructionIR::simple("EQ"));
                     // Remaining items: || (value == items[i])
                     for item in &items[1..] {
-                        compile_expr(value, out);
-                        compile_expr(item, out);
+                        compile_expr(value, lets, out);
+                        compile_expr(item, lets, out);
                         out.push(InstructionIR::simple("EQ"));
                         out.push(InstructionIR::simple("OR"));
                     }
                 }
             } else {
                 // Fallback: single-element comparison.
-                compile_expr(value, out);
-                compile_expr(set, out);
+                compile_expr(value, lets, out);
+                compile_expr(set, lets, out);
                 out.push(InstructionIR::simple("EQ"));
             }
         }
