@@ -92,10 +92,8 @@ fn wrong_key_fails_cleanly() {
         wal.append(&d).unwrap();
     }
 
-    // Read with key2 - should recover 0 decrees (decryption fails,
-    // falls back to plaintext, deserialization fails, stops)
-    let wal = Wal::open_encrypted(dir.path(), key2).unwrap();
-    assert_eq!(wal.decree_count(), 0, "wrong key should recover 0 decrees");
+    // Open with key2 - an intact but unreadable record is an error.
+    assert!(Wal::open_encrypted(dir.path(), key2).is_err());
 }
 
 #[test]

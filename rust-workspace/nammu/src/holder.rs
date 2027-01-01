@@ -46,13 +46,39 @@ pub fn key_generate(passphrase: &[u8], path: &Path) -> NammuResult<String> {
     let bytes = rmp_serde::to_vec(&store).map_err(|e| crate::error::NammuError::KeyError {
         reason: format!("serialization failed: {}", e),
     })?;
-    fs::write(path, &bytes).map_err(|e| crate::error::NammuError::KeyError {
+    write_new(path, &bytes).map_err(|e| crate::error::NammuError::KeyError {
         reason: format!("write failed: {}", e),
     })?;
 
     // Return fingerprint from the keypair we already have
     let pk = kp.public_key();
     Ok(security::redact_key(&pk))
+}
+
+/// Write a durable, owner-only file that never replaces an existing one.
+fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+
+    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+
+    let linked = options.open(&tmp).and_then(|mut file| {
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        fs::hard_link(&tmp, path)
+    });
+    let _ = fs::remove_file(&tmp);
+    linked?;
+
+    #[cfg(unix)]
+    {
+        let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
+        fs::File::open(parent.unwrap_or(Path::new(".")))?.sync_all()?;
+    }
+    Ok(())
 }
 
 /// Show the public key fingerprint from an encrypted keystore.

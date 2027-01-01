@@ -32,8 +32,9 @@ type TabletServer struct {
 	startedAt time.Time
 
 	// WAL handle via CGo bridge. Nil = in-memory mode (tests).
-	abzu *bridge.AbzuHandle
-	dead bool
+	abzu     *bridge.AbzuHandle
+	dead     bool
+	readOnly bool
 }
 
 // NewTabletServer creates a server in memory-only mode (for tests).
@@ -42,31 +43,54 @@ func NewTabletServer(reg *me.Registry) *TabletServer {
 }
 
 // NewPersistentTabletServer creates a server backed by an encrypted Rust WAL.
-// If sealKey is nil or empty, the WAL is opened without encryption.
-func NewPersistentTabletServer(reg *me.Registry, walPath string, sealKey []byte) (*TabletServer, error) {
-	var abzu *bridge.AbzuHandle
-	var err error
-
-	if len(sealKey) == 32 {
-		var key [32]byte
-		copy(key[:], sealKey)
-		abzu, err = bridge.AbzuOpenEncrypted(walPath, key)
-		for i := range key {
-			key[i] = 0
-		}
-	} else {
-		abzu, err = bridge.AbzuOpen(walPath)
-	}
+// The passphrase unlocks the holder key in keyFile, which is created on first
+// use. Values from earlier runs are replayed into the configuration.
+func NewPersistentTabletServer(reg *me.Registry, walDir, keyFile string, passphrase []byte) (*TabletServer, error) {
+	abzu, err := bridge.AbzuOpenHolder(walDir, keyFile, passphrase)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open WAL: %w", err)
 	}
 
 	s := newServer(reg, abzu)
-	if seq, e := abzu.NextSequence(); e == nil {
-		s.sequence = seq
+	if err := s.replay(); err != nil {
+		abzu.Close()
+		return nil, fmt.Errorf("replay WAL: %w", err)
 	}
 	s.dead = abzu.IsDead()
 	return s, nil
+}
+
+// decree is the payload of one persisted change.
+type decree struct {
+	Op    string   `json:"op"`
+	MeID  string   `json:"me_id"`
+	Value me.Value `json:"value"`
+}
+
+// replay applies recovered decrees. An unknown or out-of-range value is an
+// error: starting with part of the state would be silent data loss.
+func (s *TabletServer) replay() error {
+	payloads, err := s.abzu.Replay()
+	if err != nil {
+		return err
+	}
+	for i, p := range payloads {
+		var d decree
+		if err := json.Unmarshal(p, &d); err != nil {
+			return fmt.Errorf("decree %d: %w", i, err)
+		}
+		def, ok := s.reg.Get(d.MeID)
+		if !ok || def.Computed {
+			return fmt.Errorf("decree %d: %q is not a settable ME", i, d.MeID)
+		}
+		if err := def.Validate(d.Value); err != nil {
+			return fmt.Errorf("decree %d: %w", i, err)
+		}
+		s.config.Set(d.MeID, d.Value)
+	}
+	s.sequence = uint64(len(payloads))
+	_, err = me.Evaluate(s.reg, s.config)
+	return err
 }
 
 func newServer(reg *me.Registry, abzu *bridge.AbzuHandle) *TabletServer {
@@ -100,17 +124,11 @@ func (s *TabletServer) persistDecree(op string, meID string, val me.Value) error
 	if s.abzu == nil {
 		return nil
 	}
-	payload := map[string]any{
-		"op": op, "me_id": meID, "value": val, "seq": s.sequence,
-	}
-	bytes, err := json.Marshal(payload)
+	bytes, err := json.Marshal(decree{Op: op, MeID: meID, Value: val})
 	if err != nil {
 		return fmt.Errorf("serialize decree: %w", err)
 	}
-	if _, err = s.abzu.Append(bytes); err != nil {
-		return fmt.Errorf("WAL append: %w", err)
-	}
-	return nil
+	return s.abzu.Commit(bytes)
 }
 
 // SetMe implements ASARU: set a single ME value, persisted to WAL.
@@ -132,12 +150,27 @@ func (s *TabletServer) SetMe(meID string, val me.Value) error {
 		return err
 	}
 
+	if s.readOnly {
+		return fmt.Errorf("Tablet is read-only after a failed write; restart to recover")
+	}
+
+	old := s.config.Values[meID]
+	restore := func() {
+		s.config.Set(meID, old)
+		_, _ = me.Evaluate(s.reg, s.config)
+	}
+
 	s.config.Set(meID, val)
 	if _, err := me.Evaluate(s.reg, s.config); err != nil {
+		restore()
 		return fmt.Errorf("evaluation: %w", err)
 	}
 	if err := s.persistDecree("ASARU", meID, val); err != nil {
-		return err
+		// A failed write may leave a torn record. Appending after it would
+		// lose the later decrees, so stop until recovery has run.
+		restore()
+		s.readOnly = true
+		return fmt.Errorf("persist (the change may still appear after restart): %w", err)
 	}
 	s.sequence++
 	return nil
