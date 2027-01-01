@@ -90,8 +90,8 @@ const (
 
 // EffectFunc computes a ME's value from its dependencies.
 // The input map contains all resolved dependency values.
-// Returns the computed value and its fidelity tier.
-type EffectFunc func(deps map[string]Value) (Value, Fidelity)
+// Returns the computed value and its fidelity tier, or why it has no value.
+type EffectFunc func(deps map[string]Value) (Value, Fidelity, error)
 
 // Definition describes a single ME parameter.
 type Definition struct {

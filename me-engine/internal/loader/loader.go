@@ -44,6 +44,8 @@ type MeDefIR struct {
 	Fidelity     *string  `json:"fidelity"`
 	Description  *string  `json:"description"`
 	Immutable    bool     `json:"immutable"`
+
+	EffectBytecode []InstructionIR `json:"effect_bytecode"`
 }
 
 // ConstraintIR is a constraint definition from the compiler.
@@ -64,26 +66,37 @@ func LoadFromFile(path string) (*me.Registry, error) {
 
 // LoadFromJSON parses ME-IR JSON bytes and builds a me.Registry.
 func LoadFromJSON(data []byte) (*me.Registry, error) {
+	defs, err := Definitions(data)
+	if err != nil {
+		return nil, err
+	}
+	reg := me.NewRegistry()
+	for _, def := range defs {
+		if err := reg.Register(def); err != nil {
+			return nil, fmt.Errorf("register %s: %w", def.ID, err)
+		}
+	}
+	return reg, nil
+}
+
+// Definitions parses ME-IR JSON into definitions, in the order they appear.
+func Definitions(data []byte) ([]*me.Definition, error) {
 	var ir MeIR
 	if err := json.Unmarshal(data, &ir); err != nil {
 		return nil, fmt.Errorf("parse ME-IR: %w", err)
 	}
 
-	reg := me.NewRegistry()
-
+	var defs []*me.Definition
 	for _, domain := range ir.Domains {
 		for _, meDef := range domain.MeDefs {
 			def, err := convertMeDef(&meDef)
 			if err != nil {
 				return nil, fmt.Errorf("domain %s, ME %s: %w", domain.Name, meDef.ID, err)
 			}
-			if err := reg.Register(def); err != nil {
-				return nil, fmt.Errorf("register %s: %w", meDef.ID, err)
-			}
+			defs = append(defs, def)
 		}
 	}
-
-	return reg, nil
+	return defs, nil
 }
 
 func convertMeDef(ir *MeDefIR) (*me.Definition, error) {
@@ -133,6 +146,24 @@ func convertMeDef(ir *MeDefIR) (*me.Definition, error) {
 		def.Default = me.BoolVal(*ir.DefaultBool)
 	} else if ir.DefaultStr != nil {
 		def.Default = me.EnumVal(*ir.DefaultStr)
+	}
+
+	if ir.EffectBytecode != nil {
+		if err := checkRule(ir.EffectBytecode, ir.DependsOn); err != nil {
+			return nil, err
+		}
+		fidelity := me.FidelityExact
+		if ir.Fidelity != nil {
+			switch *ir.Fidelity {
+			case "NUMERICAL":
+				fidelity = me.FidelityNumerical
+			case "SCALING":
+				fidelity = me.FidelityScaling
+			case "SURROGATE":
+				fidelity = me.FidelitySurrogate
+			}
+		}
+		def.Effect = effect(def, ir.EffectBytecode, fidelity, ir.Min != nil && ir.Max != nil)
 	}
 
 	return def, nil
