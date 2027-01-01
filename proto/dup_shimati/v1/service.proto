@@ -135,6 +135,12 @@ message TraverseGateResponse {
   ReadStateResponse state = 4; // View at new gate level.
 }
 
+message ViewAllGatesRequest {}
+
+message ViewAllGatesResponse {
+  repeated ReadStateResponse gates = 1;
+}
+
 // ============================================================
 // Generative Operations
 // ============================================================

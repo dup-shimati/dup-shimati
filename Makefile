@@ -13,7 +13,7 @@
 #   make all        Build everything
 #   make clean      Clean all build artifacts
 
-.PHONY: all rust go test clean rust-test go-test go-test-cgo me-engine tui compose kotlin kotlin-test kotlin-run
+.PHONY: proto all rust go test clean rust-test go-test go-test-cgo me-engine tui compose kotlin kotlin-test kotlin-run
 
 # --- Rust Workspace ---
 
@@ -47,6 +47,20 @@ go-test: rust
 
 go-test-cgo: rust
 	cd $(ME_ENGINE_DIR) && go test -v ./internal/bridge/ ./internal/server/
+
+# --- gRPC stubs ---
+
+PROTO_BIN := $(CURDIR)/.tools
+GO_MODULE := github.com/dup-shimati/dup-shimati/me-engine
+
+# Regenerate the Go stubs after editing service.proto (needs protoc).
+proto:
+	GOBIN=$(PROTO_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+	GOBIN=$(PROTO_BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+	PATH="$(PROTO_BIN):$$PATH" protoc -I proto \
+		--go_out=me-engine --go_opt=module=$(GO_MODULE) \
+		--go-grpc_out=me-engine --go-grpc_opt=module=$(GO_MODULE) \
+		dup_shimati/v1/service.proto
 
 # --- Go TUI ---
 
