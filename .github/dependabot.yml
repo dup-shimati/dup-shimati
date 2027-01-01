@@ -30,6 +30,10 @@ updates:
         patterns: ["*"]
   - package-ecosystem: gradle
     directory: /destiny
+    ignore:
+      # CodeQL cannot analyse newer Kotlin yet.
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">=2.4.30"]
     schedule:
       interval: weekly
     groups:
@@ -37,6 +41,10 @@ updates:
         patterns: ["*"]
   - package-ecosystem: gradle
     directory: /viewport/compose
+    ignore:
+      # CodeQL cannot analyse newer Kotlin yet.
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">=2.4.30"]
     schedule:
       interval: weekly
     groups:
