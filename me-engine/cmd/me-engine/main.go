@@ -8,7 +8,7 @@
 //
 //	me-engine                     # Interactive TUI mode
 //	me-engine --config tablet.toml # Custom config
-//	me-engine --headless           # Headless mode (gRPC only)
+//	me-engine --headless           # Headless mode, serves gRPC if configured
 package main
 
 import (
@@ -19,8 +19,10 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/config"
+	"github.com/dup-shimati/dup-shimati/me-engine/internal/grpcservice"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/logging"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/me"
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/operations"
@@ -81,9 +83,18 @@ func main() {
 	logger.Debug("evaluation order", "order", strings.Join(order, " -> "))
 
 	// --- Create TabletServer ---
-	// For now, use in-memory mode. When CGo bridge is linked:
-	//   srv, err := server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, nil)
+	// Headless mode saves changes when TABLET_PASSPHRASE unlocks the holder key.
+	// Interactive mode is a demo and stays in memory.
 	srv := server.NewTabletServer(reg)
+	if pass := []byte(os.Getenv("TABLET_PASSPHRASE")); *headless && len(pass) > 0 {
+		_ = os.Unsetenv("TABLET_PASSPHRASE")
+		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass)
+		clear(pass)
+		if err != nil {
+			logger.Error("failed to open the tablet", "error", err)
+			os.Exit(1)
+		}
+	}
 
 	// --- M1.5: Signal handling for graceful shutdown ---
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -99,9 +110,32 @@ func main() {
 	)
 
 	if *headless {
-		// Headless: wait for signal
-		logger.Info("running in headless mode (Ctrl+C to stop)")
-		<-ctx.Done()
+		// Headless: serve the API if configured, then wait for a signal.
+		if addr := cfg.GRPC.ListenAddr; addr != "" {
+			lis, err := grpcservice.Listen(addr)
+			if err != nil {
+				logger.Error("gRPC", "error", err)
+				os.Exit(1)
+			}
+			gs := grpcservice.NewServer(srv, reg, logger, int(cfg.GRPC.MaxMessageBytes))
+			go func() {
+				if err := gs.Serve(lis); err != nil {
+					logger.Error("gRPC", "error", err)
+					stop()
+				}
+			}()
+			defer gs.Stop()
+			if !srv.IsPersisted() {
+				logger.Warn("gRPC API is read-only and shows default values: set TABLET_PASSPHRASE")
+			}
+			logger.Info("gRPC listening", "addr", addr)
+			<-ctx.Done()
+			stop() // a second signal now kills the process
+			grpcservice.Shutdown(gs, 5*time.Second)
+		} else {
+			logger.Info("running in headless mode (Ctrl+C to stop)")
+			<-ctx.Done()
+		}
 	} else {
 		// Interactive: print state and dispatch demo operations
 		fmt.Println("=== DUP SHIMATI - Tablet of Destinies ===")

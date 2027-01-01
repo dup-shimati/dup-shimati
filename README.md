@@ -32,7 +32,7 @@ cd destiny && ./gradlew run
 ### Prerequisites
 
 - Rust >= 1.80 (stable)
-- Go >= 1.24
+- Go >= 1.26
 - JDK >= 21 LTS (for Kotlin)
 
 Build order matters: Rust must build before Go (CGo FFI).
