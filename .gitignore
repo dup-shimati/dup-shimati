@@ -25,3 +25,4 @@ Thumbs.db
 # WAL data (never commit Tablet data)
 data/
 *.wal
+.tools/
