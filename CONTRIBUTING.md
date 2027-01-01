@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Rust >= 1.80 (stable toolchain)
+- Rust >= 1.88 (stable toolchain)
 - Go >= 1.26
 - JDK >= 21 LTS (for Kotlin destiny processor)
 - Gradle >= 9.4
