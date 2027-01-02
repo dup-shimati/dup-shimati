@@ -109,6 +109,7 @@ docs/               Getting started, CLI and TUI references, tutorials
 - [Configuration Guide](docs/configuration-guide.md) - All TOML settings
 - [Architecture](docs/architecture.md) - System design and data flow
 - [Error Recovery](docs/error-recovery.md) - Troubleshooting and recovery
+- [Changelog](CHANGELOG.md) - What each version does and does not do
 
 ## License
 
