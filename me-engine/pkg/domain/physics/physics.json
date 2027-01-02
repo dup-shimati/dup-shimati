@@ -1895,7 +1895,81 @@
             "temporal_dimensions",
             "compact_dimensions"
           ],
-          "violation_message": "Total dimensionality must be at least 2"
+          "violation_message": "Total dimensionality must be at least 2",
+          "invariant_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "temporal_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 2,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "GTE",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
         },
         {
           "name": "bosonic_string_bound",
@@ -1903,7 +1977,65 @@
             "spatial_dimensions",
             "compact_dimensions"
           ],
-          "violation_message": "Exceeds bosonic string theory dimensional bound (26)"
+          "violation_message": "Exceeds bosonic string theory dimensional bound (26)",
+          "invariant_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "spatial_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "ADD",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 26,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "LTE",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
         },
         {
           "name": "m_theory_topology",
@@ -1911,7 +2043,433 @@
             "compact_dimensions",
             "compact_topology"
           ],
-          "violation_message": "Topology incompatible with compact dimension count"
+          "violation_message": "Topology incompatible with compact dimension count",
+          "invariant_bytecode": [
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 7,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 1,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 5,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 6,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 0,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 5,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 6,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NEQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 7,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "NEQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 3,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 4,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_ME",
+              "operand_str": "compact_topology",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 5,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "EQ",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "AND",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "STORE_SELF",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "HALT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            }
+          ]
         }
       ]
     }

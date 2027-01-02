@@ -118,6 +118,8 @@ pub struct ConstraintIR {
     pub applies_to: Vec<String>,
     /// Error message when constraint is violated.
     pub violation_message: Option<String>,
+    /// Bytecode that leaves true in self while the rule holds.
+    pub invariant_bytecode: Option<Vec<InstructionIR>>,
 }
 
 /// Transform an AST into ME-IR.
@@ -131,7 +133,7 @@ fn gen_domain(domain: &ast::Domain) -> DomainIR {
     DomainIR {
         name: domain.name.clone(),
         me_defs: domain.me_defs.iter().map(gen_me_def).collect(),
-        constraints: domain.constraints.iter().map(gen_constraint).collect(),
+        constraints: domain.constraints.iter().map(|c| gen_constraint(c, &domain.me_defs)).collect(),
     }
 }
 
@@ -186,8 +188,24 @@ fn gen_me_def(me: &ast::MeDef) -> MeDefIR {
     }
 }
 
-fn gen_constraint(c: &ast::ConstraintDef) -> ConstraintIR {
+fn gen_constraint(c: &ast::ConstraintDef, me_defs: &[ast::MeDef]) -> ConstraintIR {
+    // ME-byte only knows numbers, so an enum value stands for its place in the list.
+    let mut names = Lets::new();
+    for me in me_defs.iter().filter(|me| c.applies_to.contains(&me.name)) {
+        if let Some(ast::MeType::Enum(values)) = &me.me_type {
+            for (i, value) in values.iter().enumerate() {
+                names.insert(value.as_str(), vec![InstructionIR::push_i64(i as i64)]);
+            }
+        }
+    }
     ConstraintIR {
+        invariant_bytecode: c.invariant.as_ref().map(|expr| {
+            let mut code = Vec::new();
+            compile_expr(expr, &names, &mut code);
+            code.push(InstructionIR::simple("STORE_SELF"));
+            code.push(InstructionIR::simple("HALT"));
+            code
+        }),
         name: c.name.clone(),
         applies_to: c.applies_to.clone(),
         violation_message: c.violation_message.clone(),

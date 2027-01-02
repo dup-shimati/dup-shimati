@@ -271,7 +271,8 @@ type Registry struct {
 	mu          sync.RWMutex
 	definitions map[string]*Definition
 	// Topological order for evaluation (computed on registration).
-	evalOrder []string
+	evalOrder   []string
+	constraints []*Constraint
 }
 
 // NewRegistry creates an empty ME registry.
