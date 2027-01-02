@@ -24,6 +24,23 @@ const (
 	DomainComputed                   // Derived from other ME (read-only).
 )
 
+// String names the kind as the error messages use it.
+func (k DomainKind) String() string {
+	switch k {
+	case DomainInteger:
+		return "integer"
+	case DomainFloat:
+		return "float"
+	case DomainBoolean:
+		return "boolean"
+	case DomainEnum:
+		return "enum"
+	case DomainComputed:
+		return "computed"
+	}
+	return "unknown"
+}
+
 // Value is a polymorphic ME value matching Apsu's MeValue.
 type Value struct {
 	Kind  DomainKind
