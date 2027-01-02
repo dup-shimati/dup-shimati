@@ -138,8 +138,7 @@ styles control inclusivity:
 | `[min, max)` | Inclusive minimum, exclusive maximum | `[0.0, 1.0)` -0 up to but not 1 |
 | `(min, max)` | Exclusive on both ends | `(0.0, 1.0)` -strictly between 0 and 1 |
 
-The engine does not enforce exclusive bounds yet. It treats every range as
-inclusive at both ends. A `me` of type integer or float64 without a range
+The engine refuses a value equal to an excluded bound. A `me` of type integer or float64 without a range
 accepts only 0 when you set it.
 
 ### Examples
