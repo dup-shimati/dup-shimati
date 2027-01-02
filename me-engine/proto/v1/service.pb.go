@@ -326,6 +326,7 @@ type SetMeResponse struct {
 	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
 	DecreeHash    []byte                 `protobuf:"bytes,3,opt,name=decree_hash,json=decreeHash,proto3" json:"decree_hash,omitempty"` // BLAKE3 hash of the decree that recorded this change.
 	Sequence      uint64                 `protobuf:"varint,4,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Warnings      []string               `protobuf:"bytes,5,rep,name=warnings,proto3" json:"warnings,omitempty"` // Broken physics rules, as "name: message".
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -386,6 +387,13 @@ func (x *SetMeResponse) GetSequence() uint64 {
 		return x.Sequence
 	}
 	return 0
+}
+
+func (x *SetMeResponse) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
 }
 
 type SetMeBatchRequest struct {
@@ -550,6 +558,7 @@ type ReadStateResponse struct {
 	ComputedValues []*MeEntry             `protobuf:"bytes,2,rep,name=computed_values,json=computedValues,proto3" json:"computed_values,omitempty"`
 	Narrative      string                 `protobuf:"bytes,3,opt,name=narrative,proto3" json:"narrative,omitempty"`
 	GateLevel      uint32                 `protobuf:"varint,4,opt,name=gate_level,json=gateLevel,proto3" json:"gate_level,omitempty"`
+	Warnings       []string               `protobuf:"bytes,5,rep,name=warnings,proto3" json:"warnings,omitempty"` // Broken physics rules, as "name: message".
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -610,6 +619,13 @@ func (x *ReadStateResponse) GetGateLevel() uint32 {
 		return x.GateLevel
 	}
 	return 0
+}
+
+func (x *ReadStateResponse) GetWarnings() []string {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
 }
 
 type TraverseGateRequest struct {
@@ -2125,13 +2141,14 @@ const file_dup_shimati_v1_service_proto_rawDesc = "" +
 	"isComputed\"R\n" +
 	"\fSetMeRequest\x12\x13\n" +
 	"\x05me_id\x18\x01 \x01(\tR\x04meId\x12-\n" +
-	"\x05value\x18\x02 \x01(\v2\x17.dup_shimati.v1.MeValueR\x05value\"|\n" +
+	"\x05value\x18\x02 \x01(\v2\x17.dup_shimati.v1.MeValueR\x05value\"\x98\x01\n" +
 	"\rSetMeResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12\x1f\n" +
 	"\vdecree_hash\x18\x03 \x01(\fR\n" +
 	"decreeHash\x12\x1a\n" +
-	"\bsequence\x18\x04 \x01(\x04R\bsequence\"F\n" +
+	"\bsequence\x18\x04 \x01(\x04R\bsequence\x12\x1a\n" +
+	"\bwarnings\x18\x05 \x03(\tR\bwarnings\"F\n" +
 	"\x11SetMeBatchRequest\x121\n" +
 	"\aentries\x18\x01 \x03(\v2\x17.dup_shimati.v1.MeEntryR\aentries\"\x81\x01\n" +
 	"\x12SetMeBatchResponse\x12\x18\n" +
@@ -2142,13 +2159,14 @@ const file_dup_shimati_v1_service_proto_rawDesc = "" +
 	"\bsequence\x18\x04 \x01(\x04R\bsequence\"1\n" +
 	"\x10ReadStateRequest\x12\x1d\n" +
 	"\n" +
-	"gate_level\x18\x01 \x01(\rR\tgateLevel\"\xc8\x01\n" +
+	"gate_level\x18\x01 \x01(\rR\tgateLevel\"\xe4\x01\n" +
 	"\x11ReadStateResponse\x124\n" +
 	"\tme_values\x18\x01 \x03(\v2\x17.dup_shimati.v1.MeEntryR\bmeValues\x12@\n" +
 	"\x0fcomputed_values\x18\x02 \x03(\v2\x17.dup_shimati.v1.MeEntryR\x0ecomputedValues\x12\x1c\n" +
 	"\tnarrative\x18\x03 \x01(\tR\tnarrative\x12\x1d\n" +
 	"\n" +
-	"gate_level\x18\x04 \x01(\rR\tgateLevel\"\xb3\x01\n" +
+	"gate_level\x18\x04 \x01(\rR\tgateLevel\x12\x1a\n" +
+	"\bwarnings\x18\x05 \x03(\tR\bwarnings\"\xb3\x01\n" +
 	"\x13TraverseGateRequest\x12K\n" +
 	"\tdirection\x18\x01 \x01(\x0e2-.dup_shimati.v1.TraverseGateRequest.DirectionR\tdirection\x12\x1f\n" +
 	"\vtarget_gate\x18\x02 \x01(\rR\n" +

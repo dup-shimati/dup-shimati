@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 - unreleased
+
+- The CLI and TUI list the rules in `physics.me` that a configuration breaks. The change itself still goes through.
+- `SetMe` and `ReadState` return the same list in a new `warnings` field.
+
 ## 0.1.1 - 2027-01-02
 
 - The log refuses a record too large to read back and stops writing after a failed write.

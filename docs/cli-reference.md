@@ -111,7 +111,12 @@ $ tablet set gravity_coupling 5.9e-39
 
 $ tablet set compact_topology calabi_yau_3
 [OK] ASARU (Set)
+[WARN] m_theory_topology: Topology incompatible with compact dimension count
 ```
+
+A change that breaks a physics rule is still saved. Every later command lists
+the broken rules until the values agree again. Here, `tablet set
+compact_dimensions 6` clears the warning.
 
 **Errors:**
 

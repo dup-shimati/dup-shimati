@@ -274,6 +274,9 @@ func printResult(name string, r operations.Response) {
 	if r.Error != "" && r.OK {
 		fmt.Printf("  %s\n", r.Error)
 	}
+	for _, v := range r.Warnings {
+		fmt.Printf("[WARN] %s\n", v)
+	}
 }
 
 // typed reads a whole number as a decimal when the setting is one.

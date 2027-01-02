@@ -352,6 +352,10 @@ func (m model) View() string {
 				len(gateResp.GateView.Stripped))))
 	}
 
+	for _, v := range m.registry.Violations(m.config) {
+		b.WriteString(statusWarn.Render("  [WARN] "+v.String()) + "\n")
+	}
+
 	b.WriteString("\n")
 
 	// Decree log (last 5 entries).
