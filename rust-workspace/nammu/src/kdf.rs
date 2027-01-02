@@ -10,7 +10,7 @@
 //! interactive use (~1 second on modern hardware).
 
 use argon2::{Argon2, Algorithm, Version, Params};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::entropy;
 use crate::error::{NammuError, NammuResult};
@@ -74,7 +74,7 @@ impl KdfParams {
 pub fn derive_key(
     passphrase: &[u8],
     salt: &[u8; SALT_LEN],
-) -> NammuResult<[u8; DERIVED_KEY_LEN]> {
+) -> NammuResult<Zeroizing<[u8; DERIVED_KEY_LEN]>> {
     derive_key_with(passphrase, salt, KdfParams::default())
 }
 
@@ -83,7 +83,7 @@ pub fn derive_key_with(
     passphrase: &[u8],
     salt: &[u8; SALT_LEN],
     cost: KdfParams,
-) -> NammuResult<[u8; DERIVED_KEY_LEN]> {
+) -> NammuResult<Zeroizing<[u8; DERIVED_KEY_LEN]>> {
     cost.check()?;
     let params = Params::new(
         cost.memory_kib,
@@ -96,8 +96,8 @@ pub fn derive_key_with(
 
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
 
-    let mut output = [0u8; DERIVED_KEY_LEN];
-    argon2.hash_password_into(passphrase, salt, &mut output)
+    let mut output = Zeroizing::new([0u8; DERIVED_KEY_LEN]);
+    argon2.hash_password_into(passphrase, salt, output.as_mut_slice())
         .map_err(|e| NammuError::KdfFailed {
             reason: format!("Argon2id derivation failed: {}", e),
         })?;
@@ -117,7 +117,7 @@ pub fn generate_salt() -> NammuResult<[u8; SALT_LEN]> {
 pub fn derive_key_and_zeroize(
     passphrase: &mut Vec<u8>,
     salt: &[u8; SALT_LEN],
-) -> NammuResult<[u8; DERIVED_KEY_LEN]> {
+) -> NammuResult<Zeroizing<[u8; DERIVED_KEY_LEN]>> {
     let result = derive_key(passphrase, salt);
     passphrase.zeroize();
     result
@@ -161,7 +161,7 @@ impl EncryptedKeyStore {
         let salt = generate_salt()?;
         let derived = derive_key_with(passphrase, &salt, params)?;
         let private_seed = keypair.private_seed();
-        let sealed_key = crate::seal::seal(&derived, &private_seed)?;
+        let sealed_key = crate::seal::seal(&derived, private_seed.as_slice())?;
 
         Ok(Self {
             salt,
@@ -179,7 +179,7 @@ impl EncryptedKeyStore {
     /// Decrypt the private key and reconstruct the keypair.
     pub fn unlock(&self, passphrase: &[u8]) -> NammuResult<crate::sign::Keypair> {
         let derived = derive_key_with(passphrase, &self.salt, self.params())?;
-        let private_seed_vec = crate::seal::open(&derived, &self.sealed_key)?;
+        let private_seed_vec = Zeroizing::new(crate::seal::open(&derived, &self.sealed_key)?);
 
         if private_seed_vec.len() != 32 {
             return Err(NammuError::InvalidKey {
@@ -187,10 +187,9 @@ impl EncryptedKeyStore {
             });
         }
 
-        let mut seed = [0u8; 32];
+        let mut seed = Zeroizing::new([0u8; 32]);
         seed.copy_from_slice(&private_seed_vec);
         let kp = crate::sign::Keypair::from_seed(&seed);
-        seed.zeroize();
 
         // Verify the reconstructed key matches the stored public key
         if kp.public_key() != self.public_key {
@@ -244,6 +243,18 @@ mod tests {
             let salt = generate_salt().unwrap();
             assert!(derive_key_with(b"pass", &salt, params).is_err(), "{params:?}");
         }
+    }
+
+    /// Secrets come back in a wrapper that wipes them, so no caller can
+    /// forget to. This fails to compile if that stops being true.
+    #[test]
+    fn secrets_are_returned_ready_to_wipe() {
+        fn wiped(_: &zeroize::Zeroizing<[u8; 32]>) {}
+        let kp = Keypair::generate().unwrap();
+        let salt = generate_salt().unwrap();
+        wiped(&kp.private_seed());
+        wiped(&derive_key_with(b"pass", &salt, LIGHT).unwrap());
+        wiped(&crate::holder::derive_seal_key_with(b"pass", &salt, LIGHT).unwrap());
     }
 
     #[test]
