@@ -805,26 +805,35 @@ func (d *Dispatcher) execEpadun(req Request) Response {
 	// Compute destiny at current value
 	baseline := destiny.ComputeInProcess(d.config)
 
-	// Compute at +10% and -10% (for numeric ME)
+	// Compute one step down and one step up (for numeric ME)
 	var results strings.Builder
 	results.WriteString(fmt.Sprintf("sensitivity(%s): baseline_viability=%.3f", req.MeID, baseline.OverallViability))
 
 	if def.Domain == me.DomainInteger || def.Domain == me.DomainFloat {
 		current := d.config.GetFloat(req.MeID, 0)
-		for _, delta := range []float64{-0.1, 0.1} {
+		// Integers step by one, floats by a tenth.
+		type step struct {
+			label string
+			value me.Value
+		}
+		var steps []step
+		if def.Domain == me.DomainInteger {
+			steps = []step{{"-1", me.IntVal(int64(current) - 1)}, {"+1", me.IntVal(int64(current) + 1)}}
+		} else {
+			steps = []step{{"-10%", me.FloatVal(current * 0.9)}, {"+10%", me.FloatVal(current * 1.1)}}
+		}
+		for _, s := range steps {
+			if def.Validate(s.value) != nil {
+				continue
+			}
 			hypo := me.NewConfiguration("sensitivity")
 			for id, val := range d.config.Values {
 				hypo.Set(id, val)
 			}
-			newVal := current * (1 + delta)
-			if def.Domain == me.DomainInteger {
-				hypo.Set(req.MeID, me.IntVal(int64(newVal)))
-			} else {
-				hypo.Set(req.MeID, me.FloatVal(newVal))
-			}
+			hypo.Set(req.MeID, s.value)
 			_, _ = me.Evaluate(d.registry, hypo)
 			r := destiny.ComputeInProcess(hypo)
-			results.WriteString(fmt.Sprintf(" | %+.0f%%=%.3f", delta*100, r.OverallViability))
+			results.WriteString(fmt.Sprintf(" | %s=%.3f", s.label, r.OverallViability))
 		}
 	}
 
