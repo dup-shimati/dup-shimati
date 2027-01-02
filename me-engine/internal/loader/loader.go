@@ -110,6 +110,10 @@ func convertMeDef(ir *MeDefIR) (*me.Definition, error) {
 		def.Description = *ir.Description
 	}
 
+	// A missing flag means the bound is part of the range.
+	def.MinExclusive = ir.MinInclusive != nil && !*ir.MinInclusive
+	def.MaxExclusive = ir.MaxInclusive != nil && !*ir.MaxInclusive
+
 	// Type mapping
 	switch ir.Type {
 	case "integer":

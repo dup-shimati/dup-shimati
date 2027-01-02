@@ -123,6 +123,9 @@ type Definition struct {
 	// For integer/float: min/max bounds.
 	Min float64
 	Max float64
+	// Whether the bound itself is outside the range.
+	MinExclusive bool
+	MaxExclusive bool
 	// For enum: valid values.
 	EnumValues []string
 	// Default value.
@@ -144,17 +147,19 @@ func (d *Definition) Validate(v Value) error {
 		if v.Kind != DomainInteger {
 			return fmt.Errorf("ME %s: expected integer, got %v", d.ID, v.Kind)
 		}
-		if float64(v.Int) < d.Min || float64(v.Int) > d.Max {
-			return fmt.Errorf("ME %s: value %d outside range [%.0f, %.0f]",
-				d.ID, v.Int, d.Min, d.Max)
+		if !d.inRange(float64(v.Int)) {
+			open, end := d.brackets()
+			return fmt.Errorf("ME %s: value %d outside range %s%.0f, %.0f%s",
+				d.ID, v.Int, open, d.Min, d.Max, end)
 		}
 	case DomainFloat:
 		if v.Kind != DomainFloat {
 			return fmt.Errorf("ME %s: expected float, got %v", d.ID, v.Kind)
 		}
-		if math.IsNaN(v.Float) || v.Float < d.Min || v.Float > d.Max {
-			return fmt.Errorf("ME %s: value %g outside range [%g, %g]",
-				d.ID, v.Float, d.Min, d.Max)
+		if !d.inRange(v.Float) {
+			open, end := d.brackets()
+			return fmt.Errorf("ME %s: value %g outside range %s%g, %g%s",
+				d.ID, v.Float, open, d.Min, d.Max, end)
 		}
 	case DomainBoolean:
 		if v.Kind != DomainBoolean {
@@ -383,4 +388,21 @@ func topoSort(defs map[string]*Definition) ([]string, error) {
 	}
 
 	return order, nil
+}
+
+// inRange is false for NaN.
+func (d *Definition) inRange(x float64) bool {
+	return x >= d.Min && x <= d.Max &&
+		!(d.MinExclusive && x == d.Min) && !(d.MaxExclusive && x == d.Max)
+}
+
+func (d *Definition) brackets() (string, string) {
+	open, end := "[", "]"
+	if d.MinExclusive {
+		open = "("
+	}
+	if d.MaxExclusive {
+		end = ")"
+	}
+	return open, end
 }
