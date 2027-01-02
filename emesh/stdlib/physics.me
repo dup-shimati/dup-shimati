@@ -40,7 +40,7 @@ domain physics {
     description: "Number of compactified dimensions"
   }
 
-  me total_dimensions {
+  computed me total_dimensions {
     type: integer
     depends_on: [spatial_dimensions, temporal_dimensions, compact_dimensions]
     effect: |

@@ -182,8 +182,8 @@ go run ./cmd/tablet/ gate 1
 go run ./cmd/tablet/ gate 7
 ```
 
-At Gate 1 (shugurra/crown) all 24 ME are visible. At Gate 7 (royal robe) 10 are
-visible and 14 are stripped. The CLI prints these counts, not the values.
+At Gate 1 (shugurra/crown) all 24 ME are visible. At Gate 7 (royal robe) 9 are
+visible and 15 are stripped. The CLI prints these counts, not the values.
 
 ### 6. Launch the Interactive TUI
 

@@ -105,7 +105,7 @@ above it hide:
 | 3 | double strand | Breast | Nothing |
 | 4 | breastplate | Chest | Computed quantum-scale and biology ME (7) |
 | 5 | gold ring | Wrist | Nothing more |
-| 6 | measuring rod | Hand | All computed ME (14) |
+| 6 | measuring rod | Hand | All computed ME (15) |
 | 7 | royal robe | Body | Nothing more |
 
 ### 3. ME List
@@ -185,7 +185,7 @@ values and fidelity tags.
 
 - Gates 1-3: all 24 ME
 - Gates 4-5: 17 ME
-- Gates 6-7: the 10 ME that are not computed
+- Gates 6-7: the 9 ME that are not computed
 
 ### Typical Exploration Session
 
