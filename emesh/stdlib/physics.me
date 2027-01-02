@@ -295,10 +295,10 @@ domain physics {
     range: [0.0, 1.0]
     depends_on: [
       molecular_chemistry, dna_stability, synaptic_efficiency,
-      thermodynamic_cost, stellar_formation
+      thermodynamic_cost, stellar_formation, temporal_dimensions
     ]
     effect: |
-      if !molecular_chemistry || !stellar_formation {
+      if !molecular_chemistry || !stellar_formation || temporal_dimensions < 1 {
         self = 0.0
       } else {
         // Geometric mean of component scores, penalized by thermo cost
