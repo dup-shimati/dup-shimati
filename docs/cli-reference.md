@@ -420,8 +420,9 @@ Run sensitivity analysis on one or all ME.
 - With `me_id`: EPADUN (op 24) -single ME sensitivity analysis
 - Without: ENBILULU-EPADUN (op 46) -batch sensitivity across all ME
 
-**Description:** With `me_id`, prints the viability at the current value and at
--10% and +10% (numeric ME only). Without it, raises each numeric settable ME
+**Description:** With `me_id`, prints the viability at the current value and one
+step down and up: integers by 1, floats by 10% (numeric ME only). A step outside
+the range does not appear. Without it, raises each numeric settable ME
 that is not zero (integers by 1, floats by 10%) and counts how many change the
 viability by more than 0.01.
 
@@ -430,7 +431,7 @@ viability by more than 0.01.
 ```bash
 $ tablet sensitivity spatial_dimensions
 [OK] EPADUN (Sensitivity)
-  sensitivity(spatial_dimensions): baseline_viability=0.807 | -10%=0.000 | +10%=0.807
+  sensitivity(spatial_dimensions): baseline_viability=0.807 | -1=0.000 | +1=0.000
 
 $ tablet sensitivity
 [OK] ENBILULU-EPADUN (Batch Sensitivity)
