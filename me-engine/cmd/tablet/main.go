@@ -110,7 +110,8 @@ func main() {
 		}
 		meID := os.Args[2]
 		valStr := os.Args[3]
-		val := parseValue(valStr)
+		def, _ := reg.Get(meID)
+		val := typed(def, parseValue(valStr))
 		if srv.IsPersisted() {
 			if err := srv.SetMe(meID, val); err != nil {
 				fatal("set %s: %v", meID, err)
@@ -208,7 +209,8 @@ func main() {
 			if len(parts) != 2 {
 				fatal("invalid override: %s (expected me_id=value)", arg)
 			}
-			overrides[parts[0]] = parseValue(parts[1])
+			def, _ := reg.Get(parts[0])
+			overrides[parts[0]] = typed(def, parseValue(parts[1]))
 		}
 		r := disp.Execute(operations.Request{Op: operations.OpEnbilulu, Values: overrides})
 		printResult("ENBILULU (Compare)", r)
@@ -272,6 +274,14 @@ func printResult(name string, r operations.Response) {
 	if r.Error != "" && r.OK {
 		fmt.Printf("  %s\n", r.Error)
 	}
+}
+
+// typed reads a whole number as a decimal when the setting is one.
+func typed(def *me.Definition, v me.Value) me.Value {
+	if def != nil && def.Domain == me.DomainFloat && v.Kind == me.DomainInteger {
+		return me.FloatVal(float64(v.Int))
+	}
+	return v
 }
 
 func parseValue(s string) me.Value {
