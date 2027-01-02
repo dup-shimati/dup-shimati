@@ -39,7 +39,7 @@ pub struct Keypair {
 impl Keypair {
     /// Generate a new keypair from OS entropy.
     pub fn generate() -> NammuResult<Self> {
-        let seed: [u8; 32] = entropy::random_bytes()?;
+        let seed = Zeroizing::new(entropy::random_bytes::<32>()?);
         let signing = SigningKey::from_bytes(&seed);
         let verifying = signing.verifying_key();
         Ok(Self { verifying, signing })

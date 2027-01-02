@@ -73,6 +73,8 @@ pub struct Wal {
     /// Optional encryption key for at-rest encryption.
     /// When Some, all payloads are sealed with XChaCha20-Poly1305.
     seal_key: Option<Zeroizing<[u8; 32]>>,
+    /// Set while a write is in flight and left set when it fails.
+    write_failed: bool,
     /// When Some, recovery requires every decree to be signed by this holder
     /// and chained to its predecessor, and collects payloads for replay.
     author: Option<[u8; 32]>,
@@ -117,6 +119,7 @@ impl Wal {
             is_dead: false,
             max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
             seal_key: None,
+            write_failed: false,
             author: None,
             replay: Default::default(),
         };
@@ -152,6 +155,7 @@ impl Wal {
             is_dead: false,
             max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
             seal_key: Some(Zeroizing::new(key)),
+            write_failed: false,
             author: None,
             replay: Default::default(),
         };
@@ -184,6 +188,7 @@ impl Wal {
             is_dead: false,
             max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
             seal_key: Some(Zeroizing::new(key)),
+            write_failed: false,
             author: Some(author),
             replay: Default::default(),
         };
@@ -231,6 +236,12 @@ impl Wal {
         // Check death state
         if self.is_dead {
             return Err(ApsuError::TabletDead);
+        }
+
+        if self.write_failed {
+            return Err(ApsuError::Io(std::io::Error::other(
+                "an earlier write failed, reopen the log",
+            )));
         }
 
         // Verify sequence
@@ -288,6 +299,16 @@ impl Wal {
             plaintext_bytes
         };
 
+        // Recovery refuses anything larger, so writing it would strand the log.
+        if payload_bytes.len() > self.max_payload_size as usize {
+            return Err(ApsuError::CodecError {
+                reason: format!(
+                    "record of {} bytes exceeds the maximum {}",
+                    payload_bytes.len(), self.max_payload_size
+                ),
+            });
+        }
+
         // Build the entry prefix (type + spec version) for CRC coverage
         let type_byte = decree.decree_type as u8;
         let spec_bytes_major = decree.spec_major.to_le_bytes();
@@ -304,6 +325,9 @@ impl Wal {
 
         // Compute decree hash (this becomes the next parent_hash)
         let decree_hash = decree.hash();
+
+        // Cleared only once the record is on disk.
+        self.write_failed = true;
 
         // Check if we need a new segment
         let entry_size = 1 + 4 + 4 + payload_bytes.len() + 4 + 32;
@@ -343,6 +367,7 @@ impl Wal {
             f.sync_all()?;
         }
 
+        self.write_failed = false;
         self.segment_offset += entry_size as u64;
         self.next_sequence += 1;
         self.last_hash = Some(decree_hash);
@@ -1073,5 +1098,35 @@ mod tests {
         // Attempt to write another decree - should fail
         let d2 = create_test_decree(2, None);
         assert!(matches!(wal.append(&d2), Err(ApsuError::TabletDead)));
+    }
+
+    #[test]
+    fn wal_refuses_a_record_it_could_not_read_back() {
+        let tmp = TempDir::new().unwrap();
+        let mut wal = Wal::open(tmp.path()).unwrap();
+        let mut d = create_test_decree(0, None);
+        d.payload = vec![0; DEFAULT_MAX_PAYLOAD_SIZE as usize + 1];
+        let kp = nammu::sign::Keypair::from_seed(&[1u8; 32]);
+        d.signature = kp.sign(&d.signable_bytes());
+        assert!(wal.append(&d).is_err());
+        drop(wal);
+        assert_eq!(Wal::open(tmp.path()).unwrap().next_sequence(), 0);
+    }
+
+    // A failed write can leave part of a record behind. Writing after it would
+    // bury that part in the middle of the log.
+    #[test]
+    fn wal_stops_writing_after_a_failed_write() {
+        let tmp = TempDir::new().unwrap();
+        let mut wal = Wal::open(tmp.path()).unwrap();
+        let d0 = create_test_decree(0, None);
+        let h0 = wal.append(&d0).unwrap();
+        let path = wal.segment_path(0);
+        let read_only = BufWriter::new(File::open(&path).unwrap());
+        let good = wal.writer.replace(read_only);
+        let d1 = create_test_decree(1, Some(h0));
+        assert!(wal.append(&d1).is_err());
+        wal.writer = good;
+        assert!(wal.append(&d1).is_err(), "wrote again after a failure");
     }
 }
