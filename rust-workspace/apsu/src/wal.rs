@@ -20,6 +20,7 @@
 //! ...
 //! ```
 
+use zeroize::Zeroizing;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write, Read, Seek, SeekFrom, BufWriter, BufReader};
 use std::path::{Path, PathBuf};
@@ -71,7 +72,7 @@ pub struct Wal {
     max_payload_size: u32,
     /// Optional encryption key for at-rest encryption.
     /// When Some, all payloads are sealed with XChaCha20-Poly1305.
-    seal_key: Option<[u8; 32]>,
+    seal_key: Option<Zeroizing<[u8; 32]>>,
     /// When Some, recovery requires every decree to be signed by this holder
     /// and chained to its predecessor, and collects payloads for replay.
     author: Option<[u8; 32]>,
@@ -150,7 +151,7 @@ impl Wal {
             barriers: Vec::new(),
             is_dead: false,
             max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
-            seal_key: Some(key),
+            seal_key: Some(Zeroizing::new(key)),
             author: None,
             replay: Default::default(),
         };
@@ -182,7 +183,7 @@ impl Wal {
             barriers: Vec::new(),
             is_dead: false,
             max_payload_size: DEFAULT_MAX_PAYLOAD_SIZE,
-            seal_key: Some(key),
+            seal_key: Some(Zeroizing::new(key)),
             author: Some(author),
             replay: Default::default(),
         };
@@ -856,6 +857,12 @@ impl Wal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // The log keeps its seal key for as long as it is open. Fails to compile if
+    // that copy stops being wiped on drop.
+    const _: fn(&Wal) = |wal| {
+        let _: &Option<zeroize::Zeroizing<[u8; 32]>> = &wal.seal_key;
+    };
     use crate::decree::{Operation};
     use tempfile::TempDir;
 

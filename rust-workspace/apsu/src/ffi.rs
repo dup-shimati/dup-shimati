@@ -376,9 +376,7 @@ fn open_holder(
     let store: nammu::kdf::EncryptedKeyStore =
         rmp_serde::from_slice(&store).map_err(|_| KEY_ERROR)?;
     let keypair = store.unlock(pass).map_err(|_| KEY_ERROR)?;
-    let seal_key = zeroize::Zeroizing::new(
-        holder::derive_seal_key_with(pass, &store.salt, store.params()).map_err(|_| KEY_ERROR)?,
-    );
+    let seal_key = holder::derive_seal_key_with(pass, &store.salt, store.params()).map_err(|_| KEY_ERROR)?;
     let wal = Wal::open_authored(path, *seal_key, keypair.public_key())
         .map_err(|e| error_to_code(&e))?;
     Ok(ApsuHandle { wal, holder: Some(keypair), _lock: Some(lock) })

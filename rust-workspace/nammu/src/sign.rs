@@ -12,7 +12,7 @@ use ed25519_dalek::{
     Signer, SigningKey, VerifyingKey, Signature,
     SECRET_KEY_LENGTH, PUBLIC_KEY_LENGTH, SIGNATURE_LENGTH,
 };
-use zeroize::ZeroizeOnDrop;
+use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 use crate::entropy;
 use crate::error::{NammuError, NammuResult};
@@ -69,8 +69,8 @@ impl Keypair {
     ///
     /// SECURITY: This exposes the raw private key. Only use for
     /// encrypted storage (seal with Nammu's AEAD before persisting).
-    pub fn private_seed(&self) -> [u8; SIGNING_KEY_LEN] {
-        self.signing.to_bytes()
+    pub fn private_seed(&self) -> Zeroizing<[u8; SIGNING_KEY_LEN]> {
+        Zeroizing::new(self.signing.to_bytes())
     }
 }
 

@@ -15,6 +15,7 @@ use std::path::Path;
 use std::fs;
 
 use crate::kdf::{EncryptedKeyStore, KdfParams};
+use zeroize::Zeroizing;
 use crate::sign::Keypair;
 use crate::error::NammuResult;
 use crate::security;
@@ -133,7 +134,7 @@ pub fn key_unlock(passphrase: &[u8], path: &Path) -> NammuResult<Keypair> {
 pub fn derive_seal_key(
     passphrase: &[u8],
     salt: &[u8; crate::kdf::SALT_LEN],
-) -> NammuResult<[u8; 32]> {
+) -> NammuResult<Zeroizing<[u8; 32]>> {
     derive_seal_key_with(passphrase, salt, KdfParams::default())
 }
 
@@ -142,18 +143,13 @@ pub fn derive_seal_key_with(
     passphrase: &[u8],
     salt: &[u8; crate::kdf::SALT_LEN],
     params: KdfParams,
-) -> NammuResult<[u8; 32]> {
+) -> NammuResult<Zeroizing<[u8; 32]>> {
     let context = b"dup-shimati-wal-seal-v1";
-    let mut combined = Vec::with_capacity(passphrase.len() + context.len());
+    let mut combined = Zeroizing::new(Vec::with_capacity(passphrase.len() + context.len()));
     combined.extend_from_slice(passphrase);
     combined.extend_from_slice(context);
 
-    let key = crate::kdf::derive_key_with(&combined, salt, params);
-
-    // Zeroize combined (holds the passphrase).
-    combined.fill(0);
-
-    key
+    crate::kdf::derive_key_with(&combined, salt, params)
 }
 
 /// Public key information (safe to display).
@@ -214,7 +210,7 @@ mod tests {
     fn seal_key_derivation() {
         let salt = [7u8; crate::kdf::SALT_LEN];
         let key = derive_seal_key(b"my-passphrase", &salt).unwrap();
-        assert_ne!(key, [0u8; 32]);
+        assert_ne!(*key, [0u8; 32]);
         // Same passphrase + salt -> same key, so a sealed WAL stays decryptable
         // across restarts.
         let key2 = derive_seal_key(b"my-passphrase", &salt).unwrap();
