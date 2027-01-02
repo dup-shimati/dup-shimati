@@ -37,6 +37,18 @@ func main() {
 	headless := flag.Bool("headless", false, "Run in headless mode (no TUI)")
 	flag.Parse()
 
+	// The default file is optional. A file the caller named is not: starting on
+	// the defaults would create a new tablet in the current directory.
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name != "config" {
+			return
+		}
+		if _, err := os.Stat(*configPath); err != nil {
+			fmt.Fprintf(os.Stderr, "FATAL: config: %v\n", err)
+			os.Exit(1)
+		}
+	})
+
 	// --- M0.3: Load configuration ---
 	cfg, err := config.Load(*configPath)
 	if err != nil {
