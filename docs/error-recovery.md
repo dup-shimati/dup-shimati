@@ -347,23 +347,17 @@ If the system halts due to a chain integrity or sequence violation:
 2. **Check for hardware issues.** Disk errors are the most common cause
    of chain breaks.
 
-3. **Locate the last valid Crystal.** Crystals are validated summaries
-   that serve as recovery points.
-
-4. **Rebuild from Crystal.** The system can restart from a Crystal,
-   using it as the new genesis point. All pre-Crystal history is in the
-   archive and remains readable.
-
-5. **If no Crystal exists**, the system must be rebuilt from the most
-   recent valid snapshot, losing all decrees after the snapshot.
+3. **Restore from your backup** of `data/wal` and the holder key. There is no
+   tool that repairs a log or rebuilds one from a Crystal yet.
 
 ---
 
 ## Preventive Measures
 
-### Regular Snapshots
+### Regular Backups
 
-Create snapshots regularly, especially before:
+Back up `data/wal` and the holder key, with no Tablet process running,
+especially before:
 - Configuration experiments
 - Authority operations
 - System upgrades
