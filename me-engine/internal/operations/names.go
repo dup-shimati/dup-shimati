@@ -158,6 +158,8 @@ type Response struct {
 	Destiny *destiny.Result
 	// All gate views (for ZIUKKINNA).
 	AllGates []GateViewData
+	// Rules the configuration breaks. Compare reports on the alternate one.
+	Warnings []me.Violation
 }
 
 // GateViewData contains the information visible at a given gate level.
@@ -211,6 +213,14 @@ func (d *Dispatcher) Execute(req Request) Response {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
+	resp := d.dispatch(req)
+	if resp.OK && req.Op != OpEnbilulu {
+		resp.Warnings = d.registry.Violations(d.config)
+	}
+	return resp
+}
+
+func (d *Dispatcher) dispatch(req Request) Response {
 	switch req.Op {
 	// Creation (1-5)
 	case OpMarduk:
@@ -697,7 +707,7 @@ func (d *Dispatcher) execEnbilulu(req Request) Response {
 	msg := fmt.Sprintf("viability delta: %+.3f (current=%.3f, alternate=%.3f)",
 		delta, current.OverallViability, alternate.OverallViability)
 
-	return Response{OK: true, Op: req.Op, Destiny: alternate, Error: msg}
+	return Response{OK: true, Op: req.Op, Destiny: alternate, Error: msg, Warnings: d.registry.Violations(hypo)}
 }
 
 // --- Integrity ---

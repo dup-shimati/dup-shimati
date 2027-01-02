@@ -164,7 +164,7 @@ func (s *service) SetMe(_ context.Context, req *pb.SetMeRequest) (*pb.SetMeRespo
 		s.logger.Warn("SetMe failed", "me_id", def.ID, "error", err)
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}
-	return &pb.SetMeResponse{Success: true}, nil
+	return &pb.SetMeResponse{Success: true, Warnings: s.warnings()}, nil
 }
 
 // ReadState handles NAMTILLAKU. It returns the server's current gate view.
@@ -189,7 +189,16 @@ func (s *service) ReadState(_ context.Context, req *pb.ReadStateRequest) (*pb.Re
 		ComputedValues: entries(view.Computed, true),
 		Narrative:      view.Narrative,
 		GateLevel:      uint32(view.Gate),
+		Warnings:       s.warnings(),
 	}, nil
+}
+
+func (s *service) warnings() []string {
+	var out []string
+	for _, v := range s.reg.Violations(s.srv.GetConfig()) {
+		out = append(out, v.String())
+	}
+	return out
 }
 
 // HealthCheck handles ADDU.

@@ -90,6 +90,7 @@ message SetMeResponse {
   string error = 2;
   bytes decree_hash = 3; // BLAKE3 hash of the decree that recorded this change.
   uint64 sequence = 4;
+  repeated string warnings = 5; // Broken physics rules, as "name: message".
 }
 
 message SetMeBatchRequest {
@@ -112,6 +113,7 @@ message ReadStateResponse {
   repeated MeEntry computed_values = 2;
   string narrative = 3;
   uint32 gate_level = 4;
+  repeated string warnings = 5; // Broken physics rules, as "name: message".
 }
 
 // ============================================================

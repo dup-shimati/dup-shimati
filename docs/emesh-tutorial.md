@@ -386,7 +386,7 @@ computed me molecular_chemistry {
 ## Constraints
 
 Constraints describe cross-ME invariants. You declare them at the domain level.
-The engine does not evaluate them yet.
+A change that breaks one still goes through, and the CLI, TUI and gRPC API report it.
 
 ```
 constraint total_dimensionality_positive {
@@ -425,9 +425,10 @@ constraint m_theory_topology {
 }
 ```
 
-The compiler keeps the name, `applies_to` and the message. It drops the
-invariant. A value that breaks a constraint is accepted. The Annuna judges run
-their own fixed checks and do not read these constraints.
+An invariant may read only the ME in `applies_to`. An enum value name stands for
+that value. A value that breaks a constraint is accepted and reported as
+`[WARN] <name>: <message>`. The Annuna judges run their own fixed checks and do
+not read these constraints.
 
 ### Inline Constraints
 
