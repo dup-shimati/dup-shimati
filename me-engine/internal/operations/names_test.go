@@ -415,28 +415,13 @@ func TestZulum(t *testing.T) {
 
 // ---- Integrity (31-35) ----
 
-func TestMummu(t *testing.T) {
+// These have nothing to act on here and must not report success.
+func TestSnapshotRollbackExportFail(t *testing.T) {
 	d := makeDisp()
-	r := d.Execute(Request{Op: OpMummu})
-	if !r.OK {
-		t.Fatalf("MUMMU: %s", r.Error)
-	}
-}
-
-func TestGishnumunab(t *testing.T) {
-	d := makeDisp()
-	d.Execute(Request{Op: OpMummu}) // Create snapshot first
-	r := d.Execute(Request{Op: OpGishnumunab})
-	if !r.OK {
-		t.Fatalf("GISHNUMUNAB: %s", r.Error)
-	}
-}
-
-func TestGishnumunabNoSnapshot(t *testing.T) {
-	d := makeDisp()
-	r := d.Execute(Request{Op: OpGishnumunab})
-	if r.OK {
-		t.Error("rollback without snapshot should fail")
+	for _, op := range []OpCode{OpMummu, OpGishnumunab, OpPagalguenna} {
+		if r := d.Execute(Request{Op: op}); r.OK {
+			t.Errorf("%s claimed success: %s", op.Name(), r.Error)
+		}
 	}
 }
 
@@ -445,14 +430,6 @@ func TestLugalabdubur(t *testing.T) {
 	r := d.Execute(Request{Op: OpLugalabdubur})
 	if r.OK {
 		t.Fatalf("LUGALABDUBUR claimed success without a log: %s", r.Error)
-	}
-}
-
-func TestPagalguenna(t *testing.T) {
-	d := makeDisp()
-	r := d.Execute(Request{Op: OpPagalguenna})
-	if !r.OK {
-		t.Fatalf("PAGALGUENNA: %s", r.Error)
 	}
 }
 

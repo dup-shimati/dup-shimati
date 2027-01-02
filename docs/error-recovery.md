@@ -37,10 +37,8 @@ Procedures for diagnosing and recovering from errors in the Dup Shimati system.
 | Error | Cause | Resolution |
 |-------|-------|------------|
 | `DEAD (no recovery)` | me-lam has reached zero. One or more of the five components (E, D, N, C, I) is zero. | Use `tablet status` to identify which component is zero. Requires REVIVAL (op 47) to attempt system restart. See [Reviving a Dead System](#reviving-a-dead-system). |
-| `system is paused` | KINMA (pause) was issued. | Run `tablet resume` to resume operations. |
+| `system is paused` | KINMA (pause) was issued in a running process. | Issue ESISKUR (resume) in the same process, or restart it. |
 | `tablet already claimed` | Another holder key has already claimed this Tablet. | A Tablet can only have one active holder. To transfer, the current holder must issue SIRSIR (transfer). |
-| `no snapshots available` | Attempted rollback but no MUMMU snapshot exists. | Create a snapshot first with `tablet snapshot`. |
-| `rollback blocked by nam-tar` | A nam-tar (irreversible) decree exists after the snapshot. | Irreversible decrees (HEGAL, Crystal creation, crypto migration) cannot be rolled back past. You must work with the current state. |
 
 ### Configuration Errors
 
@@ -109,24 +107,12 @@ If a WAL segment file is corrupted (bad sectors, filesystem error):
    # Segments are named sequentially: segment_000001, segment_000002, ...
    ```
 
-2. If the corruption is in the most recent segment:
-   - The recovery process truncates at the last valid decree
-   - Data after the corruption point is lost
-   - The system can continue appending new decrees
+2. A damaged record makes the log refuse to open. Nothing is discarded. The
+   only exception is a half-written last record, which is cut after a copy is
+   saved as `.torn`.
 
-3. If the corruption is in an older segment:
-   - The system cannot verify the chain past that point
-   - **If a Crystal exists after the corrupted segment**: The Crystal
-     contains a validated summary. Start from the Crystal.
-   - **If no Crystal exists**: Manual intervention is required. The
-     corrupted segment must be repaired or the system must be rebuilt
-     from the most recent good snapshot.
-
-4. Rebuild from a snapshot:
-   ```bash
-   tablet rollback
-   # This reverts to the most recent MUMMU snapshot
-   ```
+3. There is no repair tool. Restore the `data/wal` directory and the holder
+   key from your own backup.
 
 #### Case 3: Index Corruption
 
@@ -207,60 +193,11 @@ On startup, the WAL recovery module (`apsu::wal::recover`) performs:
 
 ---
 
-## Snapshot and Rollback Workflow
+## Snapshots and Rollback
 
-### Creating Snapshots
-
-Snapshots capture the complete system state at a point in time. Create
-them before making significant changes:
-
-```bash
-# Before a major experiment
-tablet snapshot
-
-# Make changes
-tablet set spatial_dimensions 11
-tablet set compact_dimensions 15
-tablet destiny
-
-# Results not what you wanted? Roll back.
-tablet rollback
-```
-
-### When to Create Snapshots
-
-- Before changing multiple ME values simultaneously
-- Before running batch sensitivity analysis
-- Before any authority operation (HEGAL, SIRSIR)
-- After reaching a configuration you want to preserve
-- Before upgrading the system software
-
-### Rollback Rules
-
-Rollback is subject to these rules:
-
-1. **Rollback restores the configuration** to the snapshot state. All ME
-   values return to what they were when the snapshot was created.
-
-2. **Decrees after the snapshot are not deleted.** The WAL is append-only.
-   Rollback creates a new decree recording that a rollback occurred.
-
-3. **Rollback cannot cross a nam-tar boundary.** Irreversible operations
-   include:
-   - HEGAL (claim the Tablet)
-   - Crystal creation (nam-shub metabolic cycle)
-   - Crypto migration
-   - Fork operations
-
-4. **Rollback cannot cross a Crystal boundary.** Once a Crystal is
-   created, the pre-Crystal state is summarized and archived. You can
-   only roll back within the post-Crystal decree chain.
-
-### Snapshot Storage
-
-Snapshots are stored in the directory configured as `storage.crystal_dir`
-(default: `./data/crystals`). They are not encrypted separately from the
-WAL (they reference WAL state, and the WAL is already encrypted).
+Neither is built yet: `tablet snapshot` and `tablet rollback` fail and change
+nothing. Back up `data/wal` and the holder key yourself while no Tablet process
+is running.
 
 ---
 

@@ -193,8 +193,6 @@ type Dispatcher struct {
 	temperature float64
 	// Read permissions (public key fingerprints).
 	readers map[string]bool
-	// Snapshot sequences.
-	snapshots []uint64
 }
 
 // NewDispatcher creates a dispatcher with a registry and active config.
@@ -899,20 +897,12 @@ func (d *Dispatcher) execZulum(req Request) Response {
 
 // MUMMU: Create snapshot.
 func (d *Dispatcher) execMummu(req Request) Response {
-	seq := uint64(len(d.config.Values)) // Placeholder sequence
-	d.snapshots = append(d.snapshots, seq)
-	return Response{OK: true, Op: req.Op,
-		Error: fmt.Sprintf("snapshot created at sequence %d (total snapshots: %d)", seq, len(d.snapshots))}
+	return Response{OK: false, Op: req.Op, Error: "no snapshot taken: storing configuration snapshots is not built yet"}
 }
 
 // GISHNUMUNAB: Rollback to snapshot.
 func (d *Dispatcher) execGishnumunab(req Request) Response {
-	if len(d.snapshots) == 0 {
-		return Response{OK: false, Error: "no snapshots to rollback to", Op: req.Op}
-	}
-	target := d.snapshots[len(d.snapshots)-1]
-	return Response{OK: true, Op: req.Op,
-		Error: fmt.Sprintf("rollback to snapshot at sequence %d (nam-tar barriers enforced)", target)}
+	return Response{OK: false, Op: req.Op, Error: "nothing rolled back: there are no stored snapshots to return to"}
 }
 
 // LUGALABDUBUR: Verify hash chain integrity (full audit).
@@ -923,8 +913,7 @@ func (d *Dispatcher) execLugalabdubur(req Request) Response {
 
 // PAGALGUENNA: Export decree range.
 func (d *Dispatcher) execPagalguenna(req Request) Response {
-	return Response{OK: true, Op: req.Op,
-		Error: "decree export: requires WAL access (use TabletServer for persistence)"}
+	return Response{OK: false, Op: req.Op, Error: "nothing exported: the dispatcher has no decree log"}
 }
 
 // LUGALDURMAH: Compact/archive segments (trigger nam-shub).

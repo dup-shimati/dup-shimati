@@ -255,50 +255,14 @@ $ tablet status
 
 ### snapshot
 
-Create a state snapshot.
-
-**Syntax:** `tablet snapshot`
-
-**Operation:** MUMMU (op 31) -Create snapshot
-
-**Description:** Captures a snapshot of the current state. Snapshots serve
-as rollback points. They are stored in the Crystal directory configured in
-`storage.crystal_dir`.
-
-**Example:**
-
-```bash
-$ tablet snapshot
-[OK] MUMMU (Snapshot)
-```
+Not built yet. The command fails and stores nothing.
 
 ---
 
 ### rollback
 
-Roll back to the most recent snapshot.
-
-**Syntax:** `tablet rollback`
-
-**Operation:** GISHNUMUNAB (op 32) -Rollback to snapshot
-
-**Description:** Reverts the active configuration to the most recent snapshot.
-Rollback cannot cross a nam-tar (irreversible decree) boundary or a Crystal
-boundary.
-
-**Example:**
-
-```bash
-$ tablet rollback
-[OK] GISHNUMUNAB (Rollback)
-```
-
-**Errors:**
-
-| Message | Cause | Fix |
-|---------|-------|-----|
-| `no snapshots available` | No MUMMU snapshot exists | Create a snapshot first |
-| `rollback blocked by nam-tar` | An irreversible decree exists after the snapshot | Cannot roll back past irreversible operations |
+Not built yet. There are no stored snapshots, so the command fails and changes
+nothing.
 
 ---
 
@@ -328,21 +292,7 @@ end goes unnoticed. Compare the count with the one you last saw.
 
 ### export
 
-Export a range of decrees.
-
-**Syntax:** `tablet export`
-
-**Operation:** PAGALGUENNA (op 34) -Export decree range
-
-**Description:** Exports decrees for external audit or backup. Output format
-is JSON.
-
-**Example:**
-
-```bash
-$ tablet export
-[OK] PAGALGUENNA (Export)
-```
+Not built yet. The command fails and writes nothing.
 
 ---
 
@@ -487,42 +437,14 @@ $ tablet sensitivity
 
 ### pause
 
-Pause generative operations.
-
-**Syntax:** `tablet pause`
-
-**Operation:** KINMA (op 41) -System pause
-
-**Description:** Halts Tiamat exploration and automatic restoring forces.
-The Tablet remains responsive to manual operations but does not generate
-new candidates or adjust temperature.
-
-**Example:**
-
-```bash
-$ tablet pause
-[OK] KINMA (Pause)
-```
+No effect from the CLI. Each command is its own process, so a pause would end
+with it. The command fails.
 
 ---
 
 ### resume
 
-Resume generative operations.
-
-**Syntax:** `tablet resume`
-
-**Operation:** ESISKUR (op 42) -System resume
-
-**Description:** Resumes Tiamat exploration and automatic restoring forces
-after a pause.
-
-**Example:**
-
-```bash
-$ tablet resume
-[OK] ESISKUR (Resume)
-```
+No effect from the CLI, for the same reason as `pause`. The command fails.
 
 ---
 
