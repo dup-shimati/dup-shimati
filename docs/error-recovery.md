@@ -196,8 +196,44 @@ On startup, the WAL recovery module (`apsu::wal::recover`) performs:
 ## Snapshots and Rollback
 
 Neither is built yet: `tablet snapshot` and `tablet rollback` fail and change
-nothing. Back up `data/wal` and the holder key yourself while no Tablet process
-is running.
+nothing. Use the backup and restore steps below.
+
+## Backup and Restore
+
+A tablet is two things: the log directory (`[storage] wal_dir`, by default
+`data/wal`) and the holder key (`[holder] key_file`, by default
+`data/holder.key`). The passphrase is in neither, and nothing works without it.
+
+Stop every Tablet process first. A copy taken during a write can end in a
+half-written record.
+
+Back up. Use a new folder each time, because `cp` into an existing one nests
+the log inside it:
+
+```bash
+mkdir ~/tablet-backup-1
+cp -R data/wal ~/tablet-backup-1/wal
+cp data/holder.key ~/tablet-backup-1/holder.key
+TABLET_PASSPHRASE='...' tablet verify   # note the decree count
+```
+
+Restore. Keep the damaged files until the restored tablet checks out:
+
+```bash
+mv data data.old
+mkdir data
+cp -R ~/tablet-backup-1/wal data/wal
+cp ~/tablet-backup-1/holder.key data/holder.key
+TABLET_PASSPHRASE='...' tablet verify   # compare the decree count
+```
+
+- The log and the key belong together. The log does not open without its key,
+  or with the key of another tablet.
+- Everything written after the backup is gone.
+- An older copy passes `verify` like a current one. The decree count is what
+  tells them apart, so note it with each backup.
+- Anyone with the key file and the passphrase can sign as you. Store the backup
+  accordingly.
 
 ---
 
@@ -390,12 +426,7 @@ tablet status
 Verify that the chain is intact and the system is healthy before
 making new changes.
 
-### Back Up WAL and Crystals
+### Back Up the Log and Key
 
-Regularly back up:
-- The `wal_dir` directory (the complete decree chain)
-- The `crystal_dir` directory (distilled history)
-- The `holder.key` file (encrypted private key)
-
-Without the holder key file and passphrase, encrypted WAL entries cannot
-be read. Store backups of the key file separately and securely.
+Follow [Backup and Restore](#backup-and-restore). There is no Crystal directory
+to copy yet.
