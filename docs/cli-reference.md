@@ -478,10 +478,8 @@ $ tablet hash
 
 | Code | Meaning |
 |------|---------|
-| 0 | Success, or an operation that printed `[FAIL]` |
-| 1 | Unknown command or a `FATAL:` error |
-
-Scripts must check the output for `[FAIL]`.
+| 0 | Success |
+| 1 | A `[FAIL]` result, an unknown command or a `FATAL:` error |
 
 ## Error Message Reference
 

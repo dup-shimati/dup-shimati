@@ -32,7 +32,17 @@ import (
 	"github.com/dup-shimati/dup-shimati/me-engine/pkg/domain/physics"
 )
 
+// failed records a [FAIL] result, so that the process reports it on exit.
+var failed bool
+
 func main() {
+	// Deferred first, so it runs after every other deferred call.
+	defer func() {
+		if failed {
+			os.Exit(1)
+		}
+	}()
+
 	if len(os.Args) < 2 {
 		printUsage()
 		os.Exit(0)
@@ -256,6 +266,7 @@ func printResult(name string, r operations.Response) {
 	if r.OK {
 		fmt.Printf("[OK] %s\n", name)
 	} else {
+		failed = true
 		fmt.Printf("[FAIL] %s: %s\n", name, r.Error)
 	}
 	if r.Error != "" && r.OK {
