@@ -74,7 +74,7 @@
           "default_float": null,
           "default_bool": null,
           "default_str": null,
-          "computed": false,
+          "computed": true,
           "depends_on": [
             "spatial_dimensions",
             "temporal_dimensions",

@@ -342,8 +342,8 @@ $ tablet gates
   Gate 3: Kur-igi (double strand) - Relationships (24 visible, 0 stripped)
   Gate 4: Kur-dim (breastplate) - Validation (17 visible, 7 stripped)
   Gate 5: Kur-nam (gold ring) - Commitment (17 visible, 7 stripped)
-  Gate 6: Kur-sag (measuring rod) - Computation (10 visible, 14 stripped)
-  Gate 7: Kur-nu (royal robe) - Raw Substrate (10 visible, 14 stripped)
+  Gate 6: Kur-sag (measuring rod) - Computation (9 visible, 15 stripped)
+  Gate 7: Kur-nu (royal robe) - Raw Substrate (9 visible, 15 stripped)
 ```
 
 ---
