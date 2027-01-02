@@ -6,9 +6,9 @@ A multi-language generative cosmological state engine for exploring the paramete
 
 You hold a Tablet. You configure the parameters of a hypothetical universe - how many spatial dimensions, what coupling constants, what compactification topology. The Tablet computes the destiny of that universe: can atoms form? Can orbits be stable? Can life emerge?
 
-The Seven Gates of Inanna's Descent let you peel away layers of abstraction, from a narrative summary down to raw parameter values. The Annuna - seven computational judges - evaluate every configuration. The me-lam equilibrium signal tells you when exploration is healthy.
+The Seven Gates of Inanna's Descent set how many of the computed values you see. The Annuna - seven computational judges - evaluate every configuration. The Tablet shows a me-lam equilibrium score. It does not change yet, because no exploration runs.
 
-All state is persisted in an append-only, hash-chained, encrypted Write-Ahead Log. Decrees cannot be reversed. The Tablet is designed to run for centuries.
+With `TABLET_PASSPHRASE` set, the Tablet saves the values you change in an append-only, hash-chained, encrypted Write-Ahead Log. Without it, changes last only as long as the program. Decrees cannot be reversed. The Tablet is designed to run for centuries.
 
 ## Quick Start
 
@@ -41,7 +41,7 @@ Build order matters: Rust must build before Go (CGo FFI).
 
 ```
 Layer 0:  Nammu     [Rust]    Entropy, crypto (BLAKE3, Ed25519, XChaCha20, Argon2id)
-Layer 1a: Apsu      [Rust]    WAL, decree chain, snapshots, batch fsync
+Layer 1a: Apsu      [Rust]    WAL, decree chain, fsync on every decree
 Layer 1b: Tiamat    [Rust]    Population-based exploration, mutation, fitness
 Layer 1*: Mingling  [Rust]    UCB1 bandit, temperature control, promotion
 Layer 2:  ME Engine [Go]      50 Named Operations (MEs), evaluation, gRPC
@@ -52,10 +52,12 @@ Layer 5:  Viewports [Multi]   TUI (Go/Bubble Tea), CLI (Go), Compose (KMP)
 
 Supporting crates: `igi-gal` (observation/me-lam), `nam-shub` (metabolic cycle/crystals), `bal` (succession).
 
+The CLI, TUI and engine run Nammu, Apsu and the ME Engine. Tiamat, Mingling, Authority and the supporting crates are libraries that no program runs yet. The Kotlin processor runs on its own.
+
 ### Cross-Language Boundaries
 
 - **Go <-> Rust**: CGo FFI via `nammu/src/ffi.rs` and `apsu/src/ffi.rs`
-- **Go -> Kotlin**: Subprocess call for destiny computation, or in-process Go fallback
+- **Go and Kotlin**: not connected. The programs compute destiny in Go.
 - **Proto**: gRPC API defined in `proto/dup_shimati/v1/service.proto`
 
 ### Emesh DSL
@@ -69,10 +71,9 @@ The system implements the following cryptographic mechanisms. These have not bee
 - Encryption at rest: XChaCha20-Poly1305 AEAD on WAL payloads
 - Signatures: Ed25519 on every decree
 - Key derivation: Argon2id KDF (128MB, 3 iterations)
-- Constant-time comparisons on cryptographic paths
-- Zeroization of secret key material on drop
-- PII redaction with structured audit logging
-- Turtle trap honeypot for unauthorized access detection
+- Constant-time comparison of chain hashes
+- Zeroization of the private key and derived keys on drop
+- The engine redacts log fields whose names look secret
 - Data minimization: decrees hold the holder public key and ME values; there is no erasure mechanism
 
 See [SECURITY.md](SECURITY.md) for cryptographic details and known limitations.
@@ -93,9 +94,9 @@ me-engine/          Go module: ME evaluation, gRPC server, bridge, stability, de
 destiny/            Kotlin/Gradle: physics destiny processor (Tier 1 exact + Tier 3 scaling)
 emesh/              Custom DSL: PEG grammar + compiler (parser, AST, codegen)
 viewport/           TUI (Go/Bubble Tea) + Compose (KMP)
-proto/              gRPC protobuf definitions (50 Named Operations)
+proto/              gRPC protobuf definitions
 config/             TOML configuration (tablet.toml)
-docs/               Specs, audits, getting-started, CLI reference, tutorials
+docs/               Getting started, CLI and TUI references, tutorials
 .github/            CI workflows, issue/PR templates
 ```
 
