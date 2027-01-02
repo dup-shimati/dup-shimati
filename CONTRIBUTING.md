@@ -55,7 +55,6 @@ make kotlin     # Step 3: Kotlin (independent)
 make test           # All tests
 make test-race      # Go with race detector
 make bench          # Benchmarks
-make fuzz-parser    # Fuzz the Emesh parser (60s)
 ```
 
 **Requirements for PRs**:
