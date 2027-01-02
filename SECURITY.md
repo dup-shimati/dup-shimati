@@ -34,23 +34,23 @@ This project uses the following cryptographic primitives:
 | Signatures | Ed25519 | ed25519-dalek | Holder authentication, decree signing |
 | Encryption | XChaCha20-Poly1305 | chacha20poly1305 | WAL encryption at rest |
 | Key Derivation | Argon2id | argon2 | Passphrase to key derivation |
-| CSPRNG | ChaCha20 | rand_chacha | Entropy generation |
+| Random numbers | OS CSPRNG | getrandom | Keys, salts, nonces |
 
 ### Design Goals
 
 The codebase aims for the following properties. These are design goals, not guarantees. This software has not been independently audited, formally verified, or penetration tested.
 
-1. **Constant-time comparisons** on cryptographic material (hashes, signatures, MACs)
-2. **Zeroization** of secret key material on drop (`zeroize` crate with `ZeroizeOnDrop`)
+1. **Constant-time comparisons** on cryptographic material (chain hashes here, signatures and MACs in the libraries)
+2. **Zeroization** of the private key and derived keys on drop (`zeroize` crate). Copies that the compiler, Go or the process environment make are not covered
 3. **No timing oracles** in signature verification or decryption paths
 4. **Append-only WAL** with cryptographic hash chain (tampering detection)
-5. **PII redaction** in log output when `redact_sensitive = true`
+5. **Log redaction** in the engine when `redact_sensitive = true`. It matches field names such as `passphrase` or `hash`, not field contents
 
 ### Known Limitations
 
 - The FFI boundary (Rust to Go via CGo) passes raw pointers. Buffer sizes are validated but the interface is inherently `unsafe`.
 - The API socket has no authentication beyond file permissions. While the engine holds the unlocked holder key, any program running as your user can write signed decrees through it.
-- The turtle trap honeypot logs unauthorized access attempts but does not enforce access control on its own.
+- The turtle trap is a library that no program runs. Nothing detects or logs unauthorized access.
 - Argon2id parameters (128MB, 3 iterations) are tuned for 2024-era hardware. These may need adjustment for your threat model and deployment environment.
 - The cryptographic implementations depend on third-party Rust crates. Their correctness and security are inherited, not independently verified by this project.
 
@@ -63,7 +63,7 @@ Mechanisms present in the codebase:
 - **Data minimization**: The decree chain is append-only and has no erasure mechanism. Each decree records the holder's public key, which is pseudonymous personal data. Do not put other personal data in decree payloads.
 - **Cryptographic controls**: Algorithm selection informed by NIST SP 800-53 guidelines
 - **Audit logging**: Structured, append-only decree log with integrity chain
-- **Input validation**: Typed ME domains with range constraints
+- **Input validation**: ME values have a type and an inclusive range. Rules that relate two ME are not enforced
 
 This software does not make you compliant with any regulation. No representation is made regarding fitness for any regulated use. Consult qualified legal and security professionals for your compliance requirements.
 
