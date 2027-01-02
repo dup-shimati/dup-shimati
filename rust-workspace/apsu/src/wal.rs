@@ -574,39 +574,24 @@ impl Wal {
     fn recover(&mut self) -> ApsuResult<()> {
         // Find existing segment files
         let mut segments: Vec<u32> = Vec::new();
-        if let Ok(entries) = fs::read_dir(&self.data_dir) {
-            for entry in entries.flatten() {
-                let name = entry.file_name();
-                let name_str = name.to_string_lossy();
-                // Parse "segment_NNNNNN.wal" without fixed byte-slicing, which
-                // would panic on a shorter or non-ASCII filename.
-                if let Some(num) = name_str
-                    .strip_prefix("segment_")
-                    .and_then(|s| s.strip_suffix(".wal"))
-                    .and_then(|s| s.parse::<u32>().ok())
-                {
-                    segments.push(num);
-                }
+        // A listing error must not pass for an empty log.
+        for entry in fs::read_dir(&self.data_dir)? {
+            let name = entry?.file_name();
+            let name_str = name.to_string_lossy();
+            // Parse "segment_NNNNNN.wal" without fixed byte-slicing, which
+            // would panic on a shorter or non-ASCII filename.
+            if let Some(num) = name_str
+                .strip_prefix("segment_")
+                .and_then(|s| s.strip_suffix(".wal"))
+                .and_then(|s| s.parse::<u32>().ok())
+            {
+                segments.push(num);
             }
         }
         segments.sort();
 
-        // A crash while creating a segment leaves a short header and no records.
-        if let Some(&last) = segments.last() {
-            let path = self.segment_path(last);
-            if fs::metadata(&path)?.len() < SegmentHeader::SIZE as u64 {
-                fs::remove_file(&path)?;
-                segments.pop();
-                self.current_segment = last.saturating_sub(1);
-            }
-        }
-
-        if segments.is_empty() {
-            self.current_segment = 0;
-            return Ok(());
-        }
-
-        // H-3 FIX: Validate segment ordering (no gaps)
+        // H-3 FIX: Validate segment ordering (no gaps). This runs before any
+        // segment is set aside, so that removal cannot close a gap.
         for i in 1..segments.len() {
             if segments[i] != segments[i - 1] + 1 {
                 return Err(ApsuError::InvalidSegment {
@@ -616,6 +601,28 @@ impl Wal {
                     ),
                 });
             }
+        }
+
+        // A crash while creating a segment leaves a short header and no
+        // records. A power cut can also leave it at full length but all zeros.
+        // Nothing gets removed until the rest of the log has passed.
+        let mut leftover = None;
+        if let Some(&last) = segments.last() {
+            let path = self.segment_path(last);
+            let short = fs::metadata(&path)?.len() < SegmentHeader::SIZE as u64;
+            let zeroed = !short && segments.len() > 1 && zero_from(&path, 0)?;
+            if short || zeroed {
+                segments.pop();
+                leftover = Some((path, zeroed));
+            }
+        }
+
+        if segments.is_empty() {
+            self.current_segment = 0;
+            if let Some((path, _)) = leftover {
+                fs::remove_file(path)?;
+            }
+            return Ok(());
         }
 
         // Replay all segments to recover state. On a torn or corrupt record
@@ -806,6 +813,15 @@ impl Wal {
             }
         }
 
+        // Only the end of the last segment can be a torn append: either zeros,
+        // or an incomplete record with no intact record behind it. A damaged
+        // length field also reads as incomplete, but records follow it.
+        if corrupt_tail && segments.last() == Some(&self.current_segment) {
+            let path = self.segment_path(self.current_segment);
+            torn = zero_from(&path, self.segment_offset)?
+                || (torn && !record_follows(&path, self.segment_offset, self.max_payload_size)?);
+        }
+
         // An authored WAL never discards anything but a torn append.
         if corrupt_tail && !torn && self.author.is_some() {
             return Err(ApsuError::InvalidSegment {
@@ -814,6 +830,15 @@ impl Wal {
                     self.current_segment, self.segment_offset
                 ),
             });
+        }
+
+        if let Some((path, zeroed)) = leftover {
+            // Keep a copy of a zeroed segment in case it is damage instead.
+            if zeroed {
+                let backup = self.backup_segment(&path)?;
+                eprintln!("apsu: removed an empty segment, original saved to {}", backup.display());
+            }
+            fs::remove_file(&path)?;
         }
 
         // Open the current segment for appending. If the tail was torn or
@@ -852,6 +877,33 @@ impl Wal {
 
         Ok(())
     }
+}
+
+fn read_from(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
+    let mut file = File::open(path)?;
+    file.seek(SeekFrom::Start(offset))?;
+    let mut rest = Vec::new();
+    file.read_to_end(&mut rest)?;
+    Ok(rest)
+}
+
+fn zero_from(path: &Path, offset: u64) -> io::Result<bool> {
+    Ok(read_from(path, offset)?.iter().all(|&b| b == 0))
+}
+
+/// Whether a whole record with a matching CRC starts anywhere past `offset`.
+fn record_follows(path: &Path, offset: u64, max_payload: u32) -> io::Result<bool> {
+    let rest = read_from(path, offset)?;
+    // type, spec and length (9 bytes), payload, CRC (4), hash (32)
+    Ok((1..rest.len()).any(|start| {
+        let record = &rest[start..];
+        let Some(len) = record.get(5..9) else { return false };
+        let len = u32::from_le_bytes(len.try_into().expect("4 bytes"));
+        let body = 9 + len as usize;
+        len <= max_payload
+            && record.len() >= body + 36
+            && crc32fast::hash(&record[..body]).to_le_bytes() == record[body..body + 4]
+    }))
 }
 
 #[cfg(test)]

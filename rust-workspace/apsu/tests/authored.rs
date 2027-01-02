@@ -118,3 +118,109 @@ fn empty_last_segment_does_not_block_open() {
     let wal = Wal::open_authored(dir.path(), key, kp.public_key()).unwrap();
     assert_eq!(wal.next_sequence(), 3);
 }
+
+/// A length field damaged upwards reads like a half-written record. The intact
+/// records behind it show that it is not, so nothing may be cut.
+#[test]
+fn damaged_length_before_other_records_is_an_error_and_keeps_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let kp = Keypair::generate().unwrap();
+    let key = new_key();
+    let seg = dir.path().join("segment_000000.wal");
+    let mut wal = Wal::open_authored(dir.path(), key, kp.public_key()).unwrap();
+    wal.commit(&kp, b"a".to_vec()).unwrap();
+    let second = std::fs::metadata(&seg).unwrap().len() as usize;
+    wal.commit(&kp, b"b".to_vec()).unwrap();
+    wal.commit(&kp, b"c".to_vec()).unwrap();
+    drop(wal);
+    let mut bytes = std::fs::read(&seg).unwrap();
+    // The length follows the type byte and the 4-byte spec version.
+    bytes[second + 6] ^= 0x10;
+    std::fs::write(&seg, &bytes).unwrap();
+
+    assert!(Wal::open_authored(dir.path(), key, kp.public_key()).is_err());
+    assert_eq!(bytes, std::fs::read(&seg).unwrap());
+}
+
+/// A power cut can extend the file before its data reaches the disk.
+#[test]
+fn zero_filled_tail_is_cut_and_kept() {
+    for zeros in [20, 45, 4096] {
+        let dir = tempfile::tempdir().unwrap();
+        let kp = Keypair::generate().unwrap();
+        let key = new_key();
+        let seg = three_records(dir.path(), &kp, key);
+        let good = std::fs::read(&seg).unwrap();
+        let mut bytes = good.clone();
+        bytes.resize(good.len() + zeros, 0);
+        std::fs::write(&seg, &bytes).unwrap();
+
+        let wal = Wal::open_authored(dir.path(), key, kp.public_key()).unwrap();
+        assert_eq!(wal.next_sequence(), 3, "{zeros} zeros");
+        assert_eq!(good, std::fs::read(&seg).unwrap());
+        assert!(dir.path().join("segment_000000.wal.torn").exists());
+    }
+}
+
+#[test]
+fn zero_filled_new_segment_is_set_aside() {
+    for len in [28, 4096] {
+        let dir = tempfile::tempdir().unwrap();
+        let kp = Keypair::generate().unwrap();
+        let key = new_key();
+        three_records(dir.path(), &kp, key);
+        let next = dir.path().join("segment_000001.wal");
+        std::fs::write(&next, vec![0u8; len]).unwrap();
+
+        let wal = Wal::open_authored(dir.path(), key, kp.public_key()).unwrap();
+        assert_eq!(wal.next_sequence(), 3, "{len} zeros");
+        assert!(!next.exists());
+        assert!(dir.path().join("segment_000001.wal.torn").exists());
+    }
+}
+
+/// Reading an unlistable directory as empty would start a second log on top.
+#[cfg(unix)]
+#[test]
+fn unlistable_directory_is_an_error() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let kp = Keypair::generate().unwrap();
+    let key = new_key();
+    three_records(dir.path(), &kp, key);
+    let set = |mode| std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(mode)).unwrap();
+    set(0o300);
+    let opened = Wal::open_authored(dir.path(), key, kp.public_key()).map(|w| w.next_sequence());
+    set(0o700);
+    assert!(opened.is_err(), "opened with {opened:?} records");
+}
+
+/// Removing an empty last segment must not close the gap a lost one leaves.
+#[test]
+fn empty_segment_after_a_missing_one_is_an_error_and_keeps_data() {
+    for len in [0, 28, 4096] {
+        let dir = tempfile::tempdir().unwrap();
+        let kp = Keypair::generate().unwrap();
+        let key = new_key();
+        three_records(dir.path(), &kp, key);
+        let last = dir.path().join("segment_000002.wal");
+        std::fs::write(&last, vec![0u8; len]).unwrap();
+
+        assert!(Wal::open_authored(dir.path(), key, kp.public_key()).is_err(), "{len} bytes");
+        assert_eq!(len, std::fs::read(&last).unwrap().len(), "{len} bytes");
+    }
+}
+
+#[test]
+fn refused_open_leaves_an_empty_segment_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let kp = Keypair::generate().unwrap();
+    let key = new_key();
+    three_records(dir.path(), &kp, key);
+    let next = dir.path().join("segment_000001.wal");
+    std::fs::write(&next, vec![0u8; 28]).unwrap();
+
+    assert!(Wal::open_authored(dir.path(), new_key(), kp.public_key()).is_err());
+    assert!(next.exists());
+    assert!(!dir.path().join("segment_000001.wal.torn").exists());
+}

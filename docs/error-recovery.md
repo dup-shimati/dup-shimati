@@ -82,8 +82,9 @@ The number is an error code. It does not say which record broke.
 
 #### Case 1: Incomplete Last Record
 
-A crash or power failure during a write can leave a half-written last record.
-Opening the log saves a copy of the segment as `.torn`, then cuts that record.
+A crash or power failure during a write can leave a half-written last record or
+a run of zeros at the end of the log. Opening the log saves a copy of the segment
+as `.torn`, then cuts that part. An all-zero new segment goes the same way.
 `tablet verify` fails while a `.torn` file is in the log directory. Inspect the
 file, then move it away.
 
@@ -100,8 +101,8 @@ If a WAL segment file is corrupted (bad sectors, filesystem error):
    ```
 
 2. A damaged record makes the log refuse to open. Nothing is discarded. The
-   only exception is a half-written last record, which is cut after a copy is
-   saved as `.torn`.
+   only exception is a half-written or all-zero end of the log with no intact
+   record behind it, which is cut after a copy is saved as `.torn`.
 
 3. There is no repair tool. Restore the `data/wal` directory and the holder
    key from your own backup.
@@ -144,7 +145,7 @@ Opening a saved tablet does this (`rust-workspace/apsu/src/wal.rs`):
    hash, parent hash, sequence number and Ed25519 signature.
 
 4. **Failure**: Any failed check stops the open. The one exception is a
-   half-written last record (see Case 1).
+   half-written or all-zero end of the log (see Case 1).
 
 5. **Replay**: Applies the saved ME values. An unknown or out-of-range value
    stops the open.
