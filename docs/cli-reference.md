@@ -308,18 +308,21 @@ Check the decree log.
 
 ```bash
 $ TABLET_PASSPHRASE='...' tablet verify
-log verified: 12 decrees, hashes, order and signatures intact
+checked 12 decrees: hashes, order and signatures match
+records removed from the end would not show, compare the count with your last one
 ```
 
 Opening the log checks every decree's hash, its link to the one before, its
 sequence number and the holder's signature. A damaged or altered log does not
-open, and the command exits with an error. A half-written last record from a
-crash is moved aside first.
+open, and the command exits with an error. It also fails when:
+
+- `TABLET_PASSPHRASE` is not set, because nothing can be checked.
+- The log is empty.
+- The log directory holds a `.torn` copy. Opening the log cuts a half-written
+  last record and keeps that copy. Inspect it, then move it away.
 
 Nothing records how long the log should be, so removing whole decrees from the
 end goes unnoticed. Compare the count with the one you last saw.
-
-Without `TABLET_PASSPHRASE` nothing is checked and the command fails.
 
 ---
 

@@ -153,7 +153,7 @@ func main() {
 		printResult("GISHNUMUNAB (Rollback)", r)
 
 	case "verify":
-		if err := verifyCommand(os.Stdout, srv); err != nil {
+		if err := verifyCommand(os.Stdout, srv, cfg.Storage.WALDir); err != nil {
 			fatal("verify: %v", err)
 		}
 
