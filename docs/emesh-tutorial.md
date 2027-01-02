@@ -16,6 +16,13 @@ Source files:
 - Standard library: `emesh/stdlib/physics.me`
 - Compiler: `emesh/compiler/`
 
+The compiler is a Rust library with no command-line tool. The engine does not
+load `.me` files at run time. It runs the compiled form of
+`emesh/stdlib/physics.me`, which is built into the binary. To change its rules,
+edit that file, run `UPDATE_RULES=1 cargo test` in `emesh/compiler/`, then
+rebuild the engine. Add a new ME to its group in
+`me-engine/pkg/domain/physics/registry.go`.
+
 ## Writing Your First .me File
 
 Create a file called `my_domain.me`:
@@ -131,6 +138,10 @@ styles control inclusivity:
 | `[min, max)` | Inclusive minimum, exclusive maximum | `[0.0, 1.0)` -0 up to but not 1 |
 | `(min, max)` | Exclusive on both ends | `(0.0, 1.0)` -strictly between 0 and 1 |
 
+The engine does not enforce exclusive bounds yet. It treats every range as
+inclusive at both ends. A `me` of type integer or float64 without a range
+accepts only 0 when you set it.
+
 ### Examples
 
 ```
@@ -153,17 +164,17 @@ A complete list of fields available in ME declarations:
 
 | Field | Required | Applies To | Description |
 |-------|----------|------------|-------------|
-| `type` | Yes | All | Value type: `integer`, `float64`, `boolean`, `enum{...}` |
+| `type` | No (the engine assumes float64) | All | Value type: `integer`, `float64`, `boolean`, `enum{...}` |
 | `range` | No | integer, float64 | Valid value bounds |
 | `default` | No | Non-computed | Default value for new configurations |
 | `depends_on` | No | All | List of ME this depends on |
-| `constraint` | No | All | Inline constraint expression |
-| `effect` | Yes (computed) | Computed | Effect block that computes the value |
-| `fidelity` | No | Computed | Trustworthiness: `EXACT`, `NUMERICAL`, `SCALING`, `SURROGATE` |
+| `constraint` | No | All | Inline constraint expression. Not enforced |
+| `effect` | Yes (computed) | Computed | Effect block that computes the value. A `me` without `computed` does not run it |
+| `fidelity` | No | Computed | Trustworthiness: `EXACT` (default), `NUMERICAL`, `SCALING`, `SURROGATE` |
 | `description` | No | All | Human-readable description |
-| `immutable` | No | Non-computed | If `true`, cannot be changed after first set |
-| `supersedes` | No | All | ID of the ME this replaces (for evolution) |
-| `migration` | No | All | Effect block for migrating from superseded ME |
+| `immutable` | No | Non-computed | Marks a value as fixed. Not enforced |
+| `supersedes` | No | All | ID of the ME this replaces. Not used by the engine |
+| `migration` | No | All | Effect block for migrating from a superseded ME. Never runs |
 
 ## Computed ME with depends_on and effect
 
@@ -214,14 +225,15 @@ computed me z {
 
 ### Fidelity Levels
 
-Each computed ME declares how trustworthy its computation is:
+Each computed ME declares how trustworthy its computation is. The engine stores
+the tag and does not check it.
 
-| Level | Meaning | Example |
-|-------|---------|---------|
-| `EXACT` | Analytical closed-form result, mathematically proven | Bertrand's theorem: orbital_stability |
-| `NUMERICAL` | Numerical PDE solution with error bounds | Lattice QCD coupling |
-| `SCALING` | Scaling law extrapolation with confidence interval | biological_viability |
-| `SURROGATE` | ML surrogate model estimate (least reliable) | Pre-filter during Tiamat exploration |
+| Level | Meaning | Example in physics.me |
+|-------|---------|-----------------------|
+| `EXACT` | Analytical closed-form result | orbital_stability |
+| `NUMERICAL` | Numerical solution | none |
+| `SCALING` | Scaling law extrapolation | biological_viability |
+| `SURROGATE` | Surrogate model estimate (least reliable) | none |
 
 ## Effect Block Syntax
 
@@ -330,7 +342,10 @@ Effect blocks support standard arithmetic and comparison expressions:
 | `\|\|` | Logical OR | `a \|\| b` |
 | `!` | Logical NOT | `!a` |
 | `as` | Type cast | `x as float64` |
-| `in` | Set membership (enum) | `topology in [toroidal, custom]` |
+| `in` | Set membership | `topology in [toroidal, custom]` |
+
+The engine cannot test enum values yet. It refuses to load a rule that compares
+with an enum name, including with `in`.
 
 ### Type Casting
 
@@ -371,8 +386,8 @@ computed me molecular_chemistry {
 
 ## Constraints
 
-Constraints are cross-ME invariants that must hold for any valid
-configuration. They are declared at the domain level:
+Constraints describe cross-ME invariants. You declare them at the domain level.
+The engine does not evaluate them yet.
 
 ```
 constraint total_dimensionality_positive {
@@ -384,11 +399,11 @@ constraint total_dimensionality_positive {
 
 ### Constraint Fields
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `applies_to` | Yes | List of ME IDs this constraint checks |
-| `invariant` | Yes | Boolean expression that must evaluate to `true` |
-| `violation_message` | Yes | Human-readable error shown when constraint is violated |
+| Field | Description |
+|-------|-------------|
+| `applies_to` | List of ME IDs this constraint covers |
+| `invariant` | Boolean expression that should be `true` |
+| `violation_message` | Human-readable text for a violation |
 
 ### Constraint Examples
 
@@ -411,13 +426,14 @@ constraint m_theory_topology {
 }
 ```
 
-Constraints are checked whenever ME values change. A constraint violation
-does not prevent the value from being set, but the configuration is flagged
-as invalid and the Annuna judges will reject it.
+The compiler keeps the name, `applies_to` and the message. It drops the
+invariant. A value that breaks a constraint is accepted. The Annuna judges run
+their own fixed checks and do not read these constraints.
 
 ### Inline Constraints
 
-Constraints can also be declared inline within a ME definition:
+You can also declare a constraint inline within a ME definition. The compiler
+drops it.
 
 ```
 me compact_dimensions {
@@ -515,11 +531,11 @@ domain gravity {
       if !stable_orbits {
         self = 0.0
       } else {
-        let mass_factor = 1.0
         if mass_ratio > 1000.0 {
-          mass_factor = 0.5
+          self = perturbation_stability * 0.5
+        } else {
+          self = perturbation_stability
         }
-        self = perturbation_stability * mass_factor
       }
     |
     fidelity: SCALING
@@ -545,7 +561,7 @@ domain gravity {
 This domain defines:
 - 3 input ME (configurable by the user)
 - 4 computed ME (automatically derived)
-- 2 constraints (invariants that must hold)
+- 2 constraints (declared, not enforced)
 
 The dependency graph is:
 
@@ -558,7 +574,7 @@ orbit_eccentricity ---^              mass_ratio ---^
 
 ## ME Evolution (supersedes)
 
-When the physics model evolves, ME can be superseded rather than deleted:
+The grammar lets a new ME name the one it supersedes. Migration is not built:
 
 ```
 me quantum_gravity_coupling {
@@ -574,9 +590,8 @@ me quantum_gravity_coupling {
 }
 ```
 
-The `supersedes` field records which old ME this replaces. The `migration`
-effect block defines how to convert existing configurations from the old
-parameter to the new one.
+The compiler parses `supersedes` and `migration` and leaves both out of its
+output. No configuration gets converted.
 
 ## Compilation Pipeline
 
@@ -598,7 +613,8 @@ The Emesh pipeline works as follows:
    into ME-IR (intermediate representation in JSON format).
 3. Effect blocks are compiled to ME-byte bytecode for execution.
 4. The Go loader (`me-engine/internal/loader/`) reads the ME-IR and builds
-   the runtime `me.Registry`.
+   the runtime `me.Registry`. The engine uses it for the built-in physics rules
+   only.
 
 ## Tips
 
@@ -607,9 +623,5 @@ The Emesh pipeline works as follows:
 - Group related ME together and use comments to mark groups.
 - Start with EXACT fidelity for analytical results; use SCALING for
   approximations.
-- Prefer small, focused domains over one large domain. Multiple `.me`
-  files can be loaded together.
-- Test constraints carefully -an overly strict constraint can make
-  exploration impossible.
 - Use `let` bindings in effect blocks to break complex expressions into
   readable steps.

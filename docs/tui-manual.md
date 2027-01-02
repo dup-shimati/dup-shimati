@@ -19,6 +19,9 @@ cd viewport/tui && ./tablet
 The TUI opens in alternate screen mode (your terminal content is preserved
 and restored on exit).
 
+The TUI keeps everything in memory. It reads no `tablet.toml`, opens no WAL and
+shares no state with the `tablet` CLI. Changes are lost on exit.
+
 ## Keyboard Shortcuts
 
 | Key | Action | Operation |
@@ -30,7 +33,7 @@ and restored on exit).
 | `[` | Descend one gate (deeper) | ASARE (op 11) |
 | `]` | Ascend one gate (shallower) | NEBERU (op 12) |
 | `e` | Re-evaluate all computed ME | Evaluate |
-| `h` | Run health check (ADDU) | ADDU (op 44) |
+| `h` | Log ME counts and gate (ADDU) | ADDU (op 44) |
 | `q` or `Ctrl+C` | Quit the TUI | N/A |
 
 ### Value Adjustment Behavior
@@ -41,56 +44,39 @@ When you press `+` or `-`:
 - **Float ME**: Value changes by 5% of the total range (e.g., if range is
   [0, 1], step is 0.05)
 - **Boolean ME**: Not adjustable (computed only)
-- **Enum ME**: Not adjustable via +/- (use the CLI `tablet set` command)
+- **Enum ME**: Not adjustable in the TUI
 - **Computed ME**: Ignored (read-only; change their dependencies instead)
 
-Values are clamped to the ME's declared range. Attempting to increment
-beyond the maximum or decrement below the minimum has no effect.
+A step that would leave the ME's declared range has no effect.
 
-After each adjustment, all dependent computed ME are automatically
-re-evaluated, and the decree log records the change.
+After each adjustment, all computed ME are re-evaluated and the on-screen log
+records the change. The cursor also moves over hidden ME. `+`/`-` still change
+them.
 
 ## Screen Layout
 
-The TUI displays five main sections from top to bottom:
+The TUI displays five main sections from top to bottom (some ME lines omitted):
 
 ```
-+--------------------------------------------------------------+
-| DUP SHIMATI - Tablet of Destinies   Me-lam: 0.55   Gate: 1/7|
-+--------------------------------------------------------------+
-| Seven Gates:  [1]  2   3   4   5   6   7   shugurra (crown) |
-+--------------------------------------------------------------+
-| ME Parameters                                                 |
-| ------------------------------------------------------------  |
-|   spatial_dimensions        = 3                               |
-|   temporal_dimensions       = 1                               |
-| > compact_dimensions        = 7                               |
-|   compact_radius_meters     = 1.616e-35                       |
-|   compact_topology          = g2_holonomy                     |
-|   gravity_coupling          = 5.9e-39                         |
-|   em_coupling               = 0.007297                        |
-|   strong_coupling           = 0.118                           |
-|   weak_coupling             = 1.166e-05                       |
-|   force_law_exponent        = 2 [EXACT]                       |
-|   orbital_stability         = true [EXACT]                    |
-|   atomic_binding            = true [EXACT]                    |
-|   stellar_formation         = true [EXACT]                    |
-|   molecular_chemistry       = true [EXACT]                    |
-|   thermodynamic_cost        = 1 [EXACT]                       |
-|   biological_viability      = 1 [SCALING]                     |
-|                                                               |
-|   (0 ME stripped at this gate level)                          |
-+--------------------------------------------------------------+
-| Decree Log                                                    |
-| ------------------------------------------------------------  |
-|   [INIT] Tablet initialized with 3+1 baseline                |
-|   [ASARU] spatial_dimensions = 5                              |
-|   [EVAL] Re-evaluated 8 computed ME                           |
-|   [ASARE] Descended to Gate 2: lapis beads (neck)            |
-|   [ADDU] me-lam: 0.550 (HEALTHY)                             |
-+--------------------------------------------------------------+
-| j/k: select ME  +/-: adjust  [/]: gate  e: evaluate  h: health  q: quit |
-+--------------------------------------------------------------+
+ DUP SHIMATI - Tablet of Destinies     Me-lam: 0.55    Gate: 1/7
+
+Seven Gates: [1] 2  3  4  5  6  7   shugurra (crown)
+
+ME Parameters
+--------------------------------------------------------------------------------
+> atomic_binding            = true [EXACT]
+  biological_viability      = 0.8075 [SCALING]
+  compact_dimensions        = 7
+  compact_radius_meters     = 1.616e-35
+  compact_topology          = g2_holonomy
+  ...
+  weak_coupling             = 1.166e-05
+
+Decree Log
+--------------------------------------------------------------------------------
+  [INIT] Tablet initialized with 3+1 baseline
+
+j/k: select ME  +/-: adjust value  [/]: descend/ascend gate  e: evaluate  h: health  q: quit
 ```
 
 ### 1. Title Bar
@@ -100,7 +86,7 @@ The top line shows:
 - **Title**: "DUP SHIMATI - Tablet of Destinies" (purple background)
 - **Me-lam indicator**: Current equilibrium index with color coding
   - Green: HEALTHY (0.4 - 0.7)
-  - Yellow/orange: Outside target range
+  - Orange: Outside target range
 - **Gate indicator**: Current gate position (e.g., "Gate: 3/7")
 
 ### 2. Gate Navigator
@@ -109,17 +95,18 @@ A horizontal bar showing all seven gates. The active gate is highlighted
 in red bold with brackets (e.g., `[3]`). Inactive gates are shown in gray.
 The current gate's Sumerian name and item are displayed on the right.
 
-Gate names from Inanna's Descent:
+Gate names from Inanna's Descent. Each gate also hides everything the gates
+above it hide:
 
-| Gate | Item | Body Part | What Is Stripped |
+| Gate | Item | Body Part | What the TUI Hides |
 |------|------|-----------|-----------------|
-| 1 | shugurra (crown) | Head | Sovereignty/authority metadata |
-| 2 | lapis beads | Neck | Communication/naming labels |
-| 3 | double strand | Breast | Dependency relationships |
-| 4 | breastplate | Chest | Constraint pass/fail indicators |
-| 5 | gold ring | Wrist | Decree signatures/authority data |
-| 6 | measuring rod | Hand | Computed values and fidelity tags |
-| 7 | royal robe | Body | All remaining metadata (raw key=value only) |
+| 1 | shugurra (crown) | Head | Nothing |
+| 2 | lapis beads | Neck | Nothing |
+| 3 | double strand | Breast | Nothing |
+| 4 | breastplate | Chest | Computed quantum-scale and biology ME (7) |
+| 5 | gold ring | Wrist | Nothing more |
+| 6 | measuring rod | Hand | All computed ME (14) |
+| 7 | royal robe | Body | Nothing more |
 
 ### 3. ME List
 
@@ -130,28 +117,26 @@ The main content area displaying all ME parameters. Each line shows:
 ```
 
 - **Cursor**: `> ` indicates the currently selected ME (moveable with j/k)
-- **Name**: Left-aligned, padded to 25 characters
-  - Blue: editable ME (can be adjusted with +/-)
-  - Orange/yellow: computed ME (read-only, derived from dependencies)
+- **Name**: Sorted by ID, left-aligned, padded to 25 characters
+  - Blue: editable ME
+  - Orange: computed ME (read-only, derived from dependencies)
 - **Value**: The current value in the active configuration
   - Green: editable values
   - Orange: computed values
 - **Fidelity tag** (computed ME only):
   - `[EXACT]` in green: analytical/closed-form result
   - `[SCALING]` in orange: scaling law approximation
-  - `[NUMERICAL]` (when available): numerical PDE solution
-  - `[SURROGATE]` (when available): ML surrogate estimate
 
-At deeper gate levels, some ME are stripped (hidden). A note at the bottom
-of the ME list shows how many ME are hidden:
+From gate 4 down, some ME are hidden. A note at the bottom of the ME list shows
+how many:
 
 ```
-  (4 ME stripped at this gate level)
+  (7 ME stripped at this gate level)
 ```
 
 ### 4. Decree Log
 
-A scrolling log of the most recent 5 operations. Each entry is prefixed
+The most recent 5 entries of an in-memory log. It is not the decree chain. Each entry is prefixed
 with the operation name in brackets:
 
 | Prefix | Meaning |
@@ -161,7 +146,7 @@ with the operation name in brackets:
 | `[EVAL]` | Computed ME re-evaluated |
 | `[ASARE]` | Descended one gate |
 | `[NEBERU]` | Ascended one gate |
-| `[ADDU]` | Health check result |
+| `[ADDU]` | ME count, value count, gate and resolved flag |
 
 ### 5. Help Bar
 
@@ -169,105 +154,55 @@ The bottom line shows available keyboard shortcuts in gray text.
 
 ## How to Read the Me-lam Indicator
 
-The me-lam (radiant splendor) value in the title bar is the system's
-equilibrium health signal. It is computed from five weighted components:
+The me-lam (radiant splendor) value is the system's equilibrium signal. The TUI
+shows a fixed 0.55: it does not compute me-lam. Your changes do not move it.
 
-| Component | Weight | What It Measures |
-|-----------|--------|-----------------|
-| E (Exploration efficiency) | 0.15 | Fraction of Tiamat candidates passing Annuna |
-| D (Discovery rate) | 0.25 | New viable configurations per unit time |
-| N (Novelty distribution) | 0.25 | Shannon entropy of the viable population |
-| C (Convergence signal) | 0.20 | Rate of improvement in best viability score |
-| I (Integrity signal) | 0.15 | Fraction of health checks passing cleanly |
-
-The formula combines a floor (minimum component) with the geometric mean:
+The engine's me-lam formula takes five components: E (exploration efficiency),
+D (discovery rate), N (novelty distribution), C (convergence signal) and I
+(integrity signal). It combines a floor (minimum component) with the geometric
+mean:
 
 ```
 M = floor^(1/3) * geometric_mean^(2/3)
 ```
 
-This means a single zero component kills the entire me-lam (any component
-at zero means the system is dead).
+A zero in any component makes me-lam zero.
 
-**Interpreting the me-lam value:**
-
-| Value | Color | Meaning | System Response |
-|-------|-------|---------|----------------|
-| 0.0 | none | DEAD | System halted; requires REVIVAL (op 47) |
-| 0.0 - 0.3 | Red | CRISIS | Automatic: increase temperature, widen mutation bounds |
-| 0.3 - 0.4 | Yellow | STRESSED | Automatic: gentle corrections underway |
-| 0.4 - 0.7 | Green | HEALTHY | Target range; no intervention needed |
-| 0.7 - 0.8 | Yellow | OVERHEATED | Automatic: decrease temperature, raise Annuna strictness |
-| > 0.8 | Red | PEAK | Automatic: aggressive cooling, reduced throughput |
-
-In the TUI, the me-lam is initially set to 0.55 (center of the healthy
-range). As you make changes and the system explores configurations, the
-value adjusts to reflect the actual balance between exploration and
-exploitation.
+| Value | Meaning |
+|-------|---------|
+| 0.0 | DEAD |
+| 0.0 - 0.3 | CRISIS |
+| 0.3 - 0.4 | STRESSED |
+| 0.4 - 0.7 | HEALTHY |
+| 0.7 - 0.8 | OVERHEATED |
+| > 0.8 | PEAK |
 
 ## Gate Navigation Workflow
 
-The Seven Gates provide progressive abstraction stripping. Here is a
-typical workflow:
+The Seven Gates hide computed ME in steps. Press `[` to go one gate deeper and
+`]` to come back. The TUI starts at gate 1, where all ME are visible with their
+values and fidelity tags.
 
-### Overview First (Gate 1)
-
-Start at Gate 1 to see the full picture. All ME are visible with their
-names, descriptions, dependencies, and fidelity tags. This is where you
-understand the big picture.
-
-```
-Press: ]  (to confirm you are at Gate 1, or ascend to it)
-```
-
-### Drill Down (Gates 2-4)
-
-Descend through gates to strip away metadata and focus on values:
-
-```
-Press: [  (descend to Gate 2 -communication labels stripped)
-Press: [  (descend to Gate 3 -dependency info stripped)
-Press: [  (descend to Gate 4 -constraint pass/fail stripped)
-```
-
-### Raw Analysis (Gates 5-7)
-
-Continue descending for progressively more raw views:
-
-```
-Press: [  (descend to Gate 5 -signature/authority stripped)
-Press: [  (descend to Gate 6 -computed values stripped)
-Press: [  (descend to Gate 7 -all metadata stripped, raw values only)
-```
-
-At Gate 7 you see the naked substrate: just parameter names and their
-values, nothing else. This is where you face the Annuna -the raw truth
-of whether this configuration is viable.
-
-### Return to Surface
-
-```
-Press: ]  (ascend back through gates, restoring layers)
-```
+- Gates 1-3: all 24 ME
+- Gates 4-5: 17 ME
+- Gates 6-7: the 10 ME that are not computed
 
 ### Typical Exploration Session
 
 1. Start at Gate 1, review current configuration
 2. Press `j`/`k` to navigate to `spatial_dimensions`
 3. Press `+` to increase to 4, then 5
-4. Press `e` to re-evaluate computed ME
-5. Press `h` to check health status
-6. Observe that `orbital_stability` changes to `false`
-7. Press `[` repeatedly to descend through gates, watching ME
-   disappear as layers are stripped
-8. Press `]` to return to Gate 1
-9. Press `-` to set `spatial_dimensions` back to 3
-10. Verify destiny is viable again
+4. Observe that `orbital_stability` changes to `false`
+5. Press `h` to log the ADDU line
+6. Press `[` repeatedly to descend through gates, watching computed ME
+   disappear
+7. Press `]` repeatedly to return to Gate 1
+8. Press `-` twice to set `spatial_dimensions` back to 3
+9. Check that `biological_viability` is above 0 again
 
 ## Color Theme
 
-The TUI uses the following color scheme (configurable via `tui.theme` in
-`tablet.toml`):
+The TUI uses one fixed color scheme:
 
 | Element | Color | ANSI Code |
 |---------|-------|-----------|
@@ -285,25 +220,9 @@ The TUI uses the following color scheme (configurable via `tui.theme` in
 | Help text | Gray | fg:243 |
 | Decree log entries | Gray | fg:243 |
 
-### Available Themes
-
-| Theme | Description |
-|-------|-------------|
-| `default` | Standard colors (works on dark and light terminals) |
-| `dark` | Optimized for dark terminal backgrounds |
-| `light` | Optimized for light terminal backgrounds |
-| `accessible` | High-contrast for accessibility |
-
-Set the theme in `tablet.toml`:
-
-```toml
-[tui]
-theme = "dark"
-```
-
 ## Terminal Requirements
 
-- Minimum terminal size: 80 columns x 24 rows (recommended: 120 x 40)
+- Terminal size: about 100 columns x 40 rows to show the whole screen
 - Unicode support: not required (ASCII only)
 - True color: not required (uses 256-color ANSI codes)
 - Compatible terminals: iTerm2, Terminal.app, Alacritty, kitty, Windows

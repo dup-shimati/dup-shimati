@@ -38,15 +38,14 @@ System architecture of the Dup Shimati generative cosmological state engine.
                     |  gRPC server             |
                     +----+-----------+---------+
                          |           |
-              CGo FFI    |           |   CGo FFI
+              CGo FFI    |           |   not linked
                     +----v---+  +----v---------+
                     | L1a:   |  | L1b:         |
                     | Apsu   |  | Tiamat       |
                     | (Rust) |  | (Rust)       |
                     | WAL    |  | Population   |
                     | Chain  |  | Mutation     |
-                    | Snap-  |  | Fitness      |
-                    | shots  |  |              |
+                    |        |  | Fitness      |
                     +----+---+  +----+---------+
                          |           |
                     +----v-----------v---------+
@@ -64,18 +63,20 @@ System architecture of the Dup Shimati generative cosmological state engine.
                     |  Ed25519 signatures      |
                     |  XChaCha20 AEAD          |
                     |  Argon2id KDF            |
-                    |  Entropy (OsRng)         |
+                    |  Entropy (OS RNG)        |
                     |  Constant-time ops       |
                     |  PII redaction           |
                     +--------------------------+
 ```
 
+The diagram shows layers, not calls. The Go binaries link only Nammu and Apsu. Tiamat, Mingling, Authority, igi-gal, nam-shub and bal are Rust libraries that no binary calls. Go does not call the Kotlin processor.
+
 ### Supporting Modules
 
 ```
-igi-gal   (Rust)    Self-observation: heartbeat, breath, dream cycles
+igi-gal   (Rust)    Self-observation: me-lam, maturity level, crypto age
 nam-shub  (Rust)    Metabolic cycle: Crystal distillation + archival
-bal       (Rust)    Succession: dormancy, interregnum, key challenges
+bal       (Rust)    Succession: dormancy stages, claim challenges, ME lifecycle
 emesh     (Rust)    Custom DSL: PEG grammar, parser, bytecode compiler
 ```
 
@@ -84,31 +85,34 @@ emesh     (Rust)    Custom DSL: PEG grammar, parser, bytecode compiler
 ### Write Path (Setting a ME Value)
 
 ```
-User input (CLI/TUI)
+User input: `tablet set <me_id> <value>` with TABLET_PASSPHRASE set
     |
     v
-[Go] Dispatcher.Execute(ASARU, me_id, value)
+[Go] TabletServer.SetMe(me_id, value)
     |
     v
-[Go] Registry.Validate(me_id, value)        # Domain check
+[Go] Definition.Validate(value)              # Domain check
     |
     v
 [Go] Configuration.Set(me_id, value)         # Update in-memory state
     |
     v
-[Go] Evaluator.Evaluate(registry, config)    # Re-evaluate computed ME
+[Go] me.Evaluate(registry, config)           # Re-evaluate computed ME
     |                                         # (topological sort order)
     v
-[Go] TabletServer.SetMe() --> Bridge.AbzuAppend()
+[Go] bridge Commit()
     |
     v
-[Rust/CGo] Apsu WAL                          # Serialize decree
+[Rust/CGo] apsu_commit                       # Build decree
     |                                         # Sign with Ed25519
+    |                                         # Serialize (MessagePack)
     |                                         # Seal with XChaCha20
-    |                                         # Chain hash (BLAKE3)
-    v                                         # Batch + fsync
+    |                                         # CRC32 + chain hash (BLAKE3)
+    v                                         # Write + fsync
 [Disk] WAL segment file
 ```
+
+Without TABLET_PASSPHRASE, `tablet set` runs ASARU in memory and saves nothing. The TUI never saves.
 
 ### Read Path (Computing Destiny)
 
@@ -119,14 +123,11 @@ User input: `tablet destiny`
 [Go] Dispatcher.Execute(ZAHRIM)
     |
     v
-[Go] Evaluator.Evaluate(registry, config)    # Resolve all computed ME
-    |
-    v
-[Go] Destiny.Compute(config)                 # Evaluate Annuna judges
+[Go] destiny.ComputeInProcess(config)        # Evaluate Annuna judges
     |                                         # Compute viability scores
     |                                         # Compute physical constraints
     v
-[Go/Kotlin] Destiny Result
+[Go] Destiny Result
     |
     v
 [Go] Response with OrbitalStability, AtomicBinding,
@@ -142,20 +143,19 @@ User input: `[` (descend gate)
 [Go] Dispatcher.Execute(ASARE)
     |
     v
-[Go] Gate.Descend()                          # gatePos++ (1->2->...->7)
+[Go] Dispatcher.execAsare()                  # gatePos++ (up to 7)
     |
     v
-[Go] Gate.View(level)                        # Compute visible/stripped ME
-    |                                         # Each gate strips specific items:
-    |                                         #   Gate 1: sovereignty metadata
-    |                                         #   Gate 2: communication labels
-    |                                         #   Gate 3: dependency info
-    |                                         #   Gate 4: constraint results
-    |                                         #   Gate 5: signature data
-    |                                         #   Gate 6: computed values
-    |                                         #   Gate 7: all remaining metadata
+[Go] Dispatcher.gateView(level)              # Compute visible/stripped ME
+    |                                         # Stripping is cumulative:
+    |                                         #   Gates 1-3: no ME hidden
+    |                                         #   Gate 4: computed ME in groups 5 and 6
+    |                                         #   Gate 5: computed ME with more than
+    |                                         #           3 dependencies
+    |                                         #   Gate 6: all computed ME
+    |                                         #   Gate 7: same ME as Gate 6
     v
-[Go] GateViewData { Level, Visible, Stripped }
+[Go] GateViewData { Level, GateName, Visible, Stripped }
     |
     v
 [TUI] Render with stripped ME hidden
@@ -163,37 +163,7 @@ User input: `[` (descend gate)
 
 ### Exploration Cycle (Tiamat/Mingling)
 
-```
-[Rust] Tiamat.Generate(population, temperature)
-    |
-    v
-Candidate configurations (mutations of existing population)
-    |
-    v
-[Rust] Mingling.UCB1Select(candidates)       # Balance explore/exploit
-    |
-    v
-Selected candidates for evaluation
-    |
-    v
-[Go/CGo] Evaluate each candidate             # Run through Annuna judges
-    |
-    v
-[Rust] Mingling.Promote(viable_candidates)   # Promote to decree chain
-    |
-    v
-[Rust] Apsu.Append(decree)                   # Persist as decree
-    |
-    v
-[Rust] Igi-gal.UpdateMetrics()               # Update E, D, N, C, I
-    |
-    v
-[Rust] ComputeMeLam()                        # Compute equilibrium index
-    |
-    v
-[Rust] RestoringForce()                      # Adjust temperature
-                                              # d(alpha)/dt = -k(M - M*)
-```
+The exploration cycle is not built. No code connects Tiamat, Mingling, the Go evaluator, the WAL and igi-gal into a loop. The Rust crates provide the parts: mutation and crossover operators (`tiamat`), `mingling_cycle` and `ucb1_score` (`mingling`), me-lam computation (`igi-gal`).
 
 ## Cross-Language Boundaries
 
@@ -204,67 +174,70 @@ boundary is defined in two FFI modules:
 
 | Rust Module | File | Functions Exposed |
 |-------------|------|-------------------|
-| Nammu FFI | `rust-workspace/nammu/src/ffi.rs` | `nammu_hash`, `nammu_sign`, `nammu_verify`, `nammu_seal`, `nammu_open`, `nammu_kdf` |
-| Apsu FFI | `rust-workspace/apsu/src/ffi.rs` | `apsu_open`, `apsu_open_encrypted`, `apsu_append`, `apsu_read`, `apsu_close`, `apsu_snapshot`, `apsu_recover` |
+| Nammu FFI | `rust-workspace/nammu/src/ffi.rs` | `nammu_entropy_fill`, `nammu_hash_blake3`, `nammu_hash_verify`, `nammu_keypair_generate`, `nammu_keypair_free`, `nammu_keypair_public_key`, `nammu_sign`, `nammu_verify`, `nammu_spec_major`, `nammu_spec_minor` |
+| Apsu FFI | `rust-workspace/apsu/src/ffi.rs` | `apsu_open`, `apsu_open_encrypted`, `apsu_open_holder`, `apsu_open_holder_with`, `apsu_close`, `apsu_commit`, `apsu_append`, `apsu_read`, `apsu_replay_next`, `apsu_next_sequence`, `apsu_last_hash`, `apsu_decree_count`, `apsu_is_dead`, `apsu_key_fingerprint` |
 
 The Go bridge package (`me-engine/internal/bridge/`) wraps the CGo calls
-with Go-idiomatic error handling:
+with Go-idiomatic error handling. The server uses these:
 
 ```go
-// bridge.AbzuOpen wraps apsu_open FFI
-func AbzuOpen(path string) (*AbzuHandle, error)
+// AbzuOpenHolder unlocks (or creates) the holder key and opens the WAL
+func AbzuOpenHolder(walDir, keyFile string, passphrase []byte, kdf KdfParams) (*AbzuHandle, error)
 
-// bridge.AbzuAppend wraps apsu_append FFI
-func (h *AbzuHandle) Append(payload []byte) (uint64, error)
+// Commit signs payload with the holder key and appends it as a decree
+func (h *AbzuHandle) Commit(payload []byte) error
+
+// Replay returns the recovered payloads, oldest first
+func (h *AbzuHandle) Replay() ([][]byte, error)
 ```
 
 ### CGo FFI Safety
 
-The FFI boundary follows strict safety rules:
+The FFI boundary follows these rules:
 
-1. **Null checks**: All pointer parameters are checked for null on the
-   Rust side before dereferencing.
-2. **Length validation**: Buffer lengths are validated before read/write.
-3. **Error codes**: Rust functions return integer error codes; Go checks
-   these and converts to `error` values.
+1. **Null checks**: The Rust side checks pointer parameters for null before
+   dereferencing.
+2. **Length validation**: Rust checks the length of variable-size output
+   buffers before writing. It trusts the caller for fixed sizes (keys,
+   hashes, signatures).
+3. **Error codes**: Rust functions that can fail return integer codes; Go
+   checks these and converts to `error` values.
 4. **Memory ownership**: Rust allocates and frees its own memory; Go
    allocates and frees its own. No cross-language ownership transfer.
-5. **Panic safety**: Rust FFI functions use `catch_unwind` to prevent
-   panics from crossing the FFI boundary (undefined behavior in CGo).
+5. **Panics**: The FFI functions do not use `catch_unwind`. Release builds
+   set `panic = "abort"`, so a Rust panic ends the process.
 
-### Go to Kotlin: Subprocess / gRPC
+### Go to Kotlin
 
-The Kotlin Destiny Processor runs as either:
+Go and Kotlin are not connected. The CLI computes destiny with the Go code in `me-engine/internal/destiny/`. That package has a subprocess client that no binary calls. The Kotlin `main` ignores its input and prints the destiny of the standard 3+1 configuration. The Kotlin processor has no gRPC server.
 
-- **Subprocess mode**: Go launches the Kotlin JAR, sends JSON config on
-  stdin, reads JSON destiny result from stdout. Simple, no network.
-- **gRPC mode**: Both sides implement the service defined in
-  `proto/dup_shimati/v1/service.proto`. Used for distributed deployments.
+The service in `proto/dup_shimati/v1/service.proto` is served by the Go engine in headless mode on a Unix socket. Only SetMe, ReadState and HealthCheck work.
 
 ## Security Model
 
 ### Encryption at Rest
 
-All decree payloads in the WAL are encrypted with XChaCha20-Poly1305 AEAD
-(Authenticated Encryption with Associated Data):
+The CLI and the engine encrypt every decree in the WAL with
+XChaCha20-Poly1305 AEAD. The entry type, spec version, length, CRC32 and hash
+stay in clear text:
 
 ```
-Plaintext payload
+Serialized decree
     |
     v
-[Nammu] seal(key, nonce, plaintext, aad) -> ciphertext + tag
+[Nammu] seal(key, plaintext) -> nonce + ciphertext + tag
     |
     v
-Store ciphertext in WAL segment
+Store the sealed bytes in a WAL segment
     |
     v
-[Nammu] open(key, nonce, ciphertext, tag) -> plaintext   (on read)
+[Nammu] open(key, sealed) -> plaintext   (on read)
 ```
 
 The seal key is derived from the holder's passphrase via Argon2id KDF:
 
 ```
-passphrase + salt -> Argon2id(128MB, 3 iter, 4 threads) -> 32-byte seal key
+passphrase + context string + salt -> Argon2id(128MB, 3 iter, 4 lanes) -> 32-byte seal key
 ```
 
 ### Digital Signatures
@@ -284,7 +257,7 @@ signature = Ed25519.sign(holder_private_key, signable_bytes)
 Decree + signature stored in WAL
     |
     v
-Ed25519.verify(holder_public_key, signable_bytes, signature)  (on read)
+Ed25519.verify(holder_public_key, signable_bytes, signature)  (when the Tablet opens)
 ```
 
 ### Hash Chain Integrity
@@ -293,72 +266,45 @@ The decree chain uses BLAKE3 hashing to create an append-only integrity
 chain:
 
 ```
-Decree[0]: hash = BLAKE3(payload)    parent_hash = [0; 32]
-Decree[1]: hash = BLAKE3(payload)    parent_hash = Decree[0].hash
-Decree[2]: hash = BLAKE3(payload)    parent_hash = Decree[1].hash
+Decree[0]: hash = BLAKE3(signable_bytes + signature)    parent_hash = none
+Decree[1]: hash = BLAKE3(signable_bytes + signature)    parent_hash = Decree[0].hash
+Decree[2]: hash = BLAKE3(signable_bytes + signature)    parent_hash = Decree[1].hash
 ...
 ```
 
 **Invariant INV-1**: For all i > 0, `decree[i].parent_hash == hash(decree[i-1])`.
 Any break in this chain indicates tampering or corruption.
 
-All hash comparisons use constant-time operations (`nammu::security::ct_eq_32`)
-to prevent timing side-channel attacks.
+Recovery compares hashes with `nammu::security::ct_eq_32`, which runs in
+constant time. The check on append uses a plain comparison.
 
 ### Key Derivation Flow
 
 ```
 User enters passphrase
     |
-    v
-[Nammu] Argon2id KDF
-    |   Memory: 128 MB
-    |   Iterations: 3
-    |   Parallelism: 4
-    |   Salt: random 16 bytes (stored with key file)
-    v
-32-byte master key
+    +-- [Nammu] Argon2id(passphrase, salt)
+    |       Memory: 128 MB, Iterations: 3, Parallelism: 4 (defaults, configurable)
+    |       Salt: random 32 bytes (stored in the key file)
+    |       Result decrypts the Ed25519 private key in the key file
     |
-    +-- Derive seal key (for WAL encryption)
-    |
-    +-- Derive signing key (Ed25519 private key)
-    |
-    v
-Passphrase and master key zeroized in memory
+    +-- [Nammu] Argon2id(passphrase + context string, salt)
+            Result is the WAL seal key
 ```
+
+The Ed25519 key is random, not derived from the passphrase.
 
 ### Turtle Trap (Honeypot)
 
-The turtle trap (named after the myth of Enki's turtle) detects
-unauthorized access:
+The honeypot is not built. Nothing detects an intruder, forks the decree chain or runs a sandbox. `authority::TurtleTrap` and the Go operations ARANUNNA to IRKINGU only set flags and counters in memory.
 
-```
-Unauthorized decree attempt
-    |
-    v
-[Authority] Turtle trap detects invalid signature
-    |
-    v
-Fork the decree chain into a sandboxed branch
-    |
-    v
-Allow the attacker to operate in the sandbox (decoy)
-    |
-    v
-Log all attacker operations (forensic evidence)
-    |
-    v
-[IRKINGU] Destroy the sandboxed fork when discovered
-```
-
-The attacker believes they have access to the real Tablet, but they are
-operating in a sandboxed copy that cannot affect the real decree chain.
+Opening a persisted Tablet fails if a decree has another signer or a bad signature.
 
 ## Exploration/Exploitation Balance
 
-The system maintains a balance between exploring new configurations (Tiamat)
-and exploiting known-good configurations (Apsu) through the Mingling
-boundary layer.
+The Mingling crate is designed to balance exploring new configurations
+(Tiamat) against exploiting known-good configurations (Apsu). No binary calls
+it yet.
 
 ### The Three Substrates
 
@@ -370,52 +316,59 @@ boundary layer.
 
 ### UCB1 Bandit Algorithm
 
-The Mingling layer uses the Upper Confidence Bound (UCB1) algorithm to
-select which candidate configurations to evaluate:
+The Mingling crate provides an Upper Confidence Bound (UCB1) score function.
+`mingling_cycle` does not use it: it sorts candidates by viability.
 
 ```
-UCB1(candidate) = exploitation_score + C * sqrt(ln(total_evals) / candidate_evals)
+ucb1_score = mean_reward + c * sqrt(ln(total_trials) / region_trials)
 
 where:
-  exploitation_score = average viability of similar past configs
-  C = UCB1 constant (default: sqrt(2) = 1.414)
-  total_evals = total evaluations so far
-  candidate_evals = how many times similar configs were evaluated
+  c = constant passed by the caller
+  region_trials = 0 gives infinity
 ```
-
-Candidates with high exploitation scores AND high uncertainty (few
-evaluations of similar configs) are selected first. This naturally
-balances exploring new regions with exploiting promising ones.
 
 ### Temperature Control
 
-The exploration temperature alpha controls the mutation intensity in Tiamat:
+The temperature alpha is in [0, 1]: 1 is cold (exploit), 0 is hot (explore).
+Mutation intensity is `1 - alpha`. Each mingling cycle updates it:
 
 ```
-d(alpha)/dt = -k * (M(t) - M_target) + noise(t)
+alpha += -k_level * (M - M_target) - k_trend * sign(dM) * sqrt(|dM|)
 
 where:
-  k = restoring constant (default: 0.1)
-  M(t) = current me-lam index
-  M_target = target me-lam (default: 0.55)
-  noise(t) = small Gaussian perturbation
+  k_level = 0.1
+  k_trend = 0.05
+  M = current me-lam index
+  dM = change in me-lam since the last update (no trend term on the first)
+  M_target = 0.55
 ```
 
-This is a Langevin equation: the me-lam index acts as a potential well,
-and the temperature naturally relaxes toward the target equilibrium. When
-the system is too hot (too much exploration), the me-lam drops, and the
-restoring force cools the temperature. When too cold, the reverse.
+A low me-lam raises alpha and a high me-lam lowers it. There is no noise term.
 
-### Me-lam Restoring Forces
+### Me-lam Status and Actions
 
-| Condition | me-lam Range | Action |
-|-----------|-------------|--------|
-| CRISIS | < 0.3 | Increase temperature, widen mutation bounds |
-| STRESSED | [0.3, 0.4) | Gentle temperature increase |
-| HEALTHY | [0.4, 0.7] | No intervention |
-| OVERHEATED | (0.7, 0.8] | Decrease temperature, raise Annuna strictness |
-| PEAK | > 0.8 | Aggressive cooling, reduce throughput |
-| Oscillation | amplitude > 0.3 | Lock temperature at mean, reduce throughput 50% |
+The status comes from the me-lam value. The action comes from the weakest of
+the five components, except when the status is HEALTHY or DEAD.
+
+| Status | me-lam Range |
+|--------|--------------|
+| DEAD | 0 |
+| CRISIS | (0, 0.3) |
+| STRESSED | [0.3, 0.4) |
+| HEALTHY | [0.4, 0.7] |
+| OVERHEATED | (0.7, 0.8] |
+| PEAK | > 0.8 |
+
+| Weakest Component | Action |
+|-------------------|--------|
+| E (exploration) | tighten mutations |
+| D (discovery) | heat up |
+| N (novelty) | inject diversity |
+| C (convergence) | cool down |
+| I (integrity) | halt and audit |
+
+The Go server only reports the action. Nothing carries it out. The server
+components stay at their initial values.
 
 ## Module Dependency Graph
 
@@ -425,19 +378,19 @@ nammu (Layer 0)
   |
   +-- apsu (Layer 1a) -depends on nammu for hash/sign/seal
   |
-  +-- tiamat (Layer 1b) -depends on nammu for entropy
+  +-- tiamat (Layer 1b) -depends on nammu + apsu
   |
-  +-- authority (Layer 3) -depends on nammu for signatures
+  +-- authority (Layer 3) -depends on nammu + apsu
   |
-  +-- igi-gal -depends on nammu + apsu for metrics
+  +-- igi-gal -depends on nammu + apsu + tiamat
   |
   +-- nam-shub -depends on nammu + apsu for Crystal creation
   |
-  +-- bal -depends on nammu + authority for succession
-  |
-  +-- emesh/compiler -standalone (pest parser)
+  +-- bal -depends on nammu + apsu
 
-mingling (Layer 1*) -depends on tiamat + apsu
+emesh/compiler -standalone (pest parser)
+
+mingling (Layer 1*) -depends on nammu + apsu + tiamat
 
 me-engine (Layer 2, Go)
   |
@@ -445,9 +398,9 @@ me-engine (Layer 2, Go)
   +-- links to apsu (CGo FFI)
   +-- imports gate, me, operations, stability, config, destiny, etc.
 
-destiny (Layer 4, Kotlin) -communicates via subprocess or gRPC
+destiny (Layer 4, Kotlin) -standalone
 
-viewport (Layer 5, Go) -imports me-engine internals
+viewport/tui (Layer 5, Go) -imports me-engine me, operations, physics
 ```
 
 ## Directory Layout
@@ -456,14 +409,13 @@ viewport (Layer 5, Go) -imports me-engine internals
 dup-shimati/
   |-- rust-workspace/           Cargo workspace
   |   |-- nammu/                Layer 0: Crypto + entropy
-  |   |-- apsu/                 Layer 1a: WAL + decree chain
+  |   |-- apsu/                 Layer 1a: WAL + decree chain (tests/ has cross-crate tests)
   |   |-- tiamat/               Layer 1b: Population + mutation
   |   |-- mingling/             Layer 1*: UCB1 + temperature
   |   |-- authority/            Layer 3: Holder + turtle trap
   |   |-- igi-gal/              Self-observation
   |   |-- nam-shub/             Crystal distillation
   |   |-- bal/                  Succession + dormancy
-  |   |-- tests/                Cross-crate integration tests
   |
   |-- me-engine/                Go module
   |   |-- cmd/
@@ -479,11 +431,11 @@ dup-shimati/
   |   |   |-- server/           TabletServer API
   |   |   |-- stability/        me-lam computation
   |   |   |-- logging/          Structured logging
-  |   |   |-- metrics/          Prometheus metrics
+  |   |   |-- metrics/          Prometheus metrics (no binary serves them)
   |   |   |-- loader/           Emesh ME-IR loader
-  |   |   |-- gala/             Natural language advisory
-  |   |   |-- mummu/            ML surrogate pre-filter
-  |   |   |-- edubba/           Replication
+  |   |   |-- gala/             Text advisory (not used by any binary)
+  |   |   |-- mummu/            ML surrogate pre-filter (not used by any binary)
+  |   |   |-- edubba/           Replication (not used by any binary)
   |   |   |-- grpcservice/      gRPC service implementation
   |   |-- pkg/
   |       |-- domain/
@@ -498,6 +450,7 @@ dup-shimati/
   |
   |-- viewport/                 UI layer
   |   |-- tui/                  Go TUI (Bubble Tea)
+  |   |-- compose/              Kotlin Compose desktop (WIP)
   |
   |-- proto/                    gRPC Protobuf definitions
   |-- config/                   Default TOML configuration
@@ -510,7 +463,7 @@ The system is designed for compliance with:
 
 | Standard | How |
 |----------|-----|
-| **GDPR** | Encryption at rest, PII redaction, data minimization. The decree chain is append-only and has no erasure mechanism. Each decree records the holder's public key, which is pseudonymous personal data. Do not put other personal data in decree payloads. |
+| **GDPR** | Encryption at rest, log redaction, data minimization. The decree chain is append-only and has no erasure mechanism. Each decree records the holder's public key, which is pseudonymous personal data. Do not put other personal data in decree payloads. |
 | **NIST 800-53** | Crypto key management (SC-12), protection at rest (SC-28), audit records (AU-3) |
 | **SOC 2** | Logical access control (CC6.1), system monitoring (CC7.2), change management (CC8.1) |
-| **OWASP** | Never log credentials, sanitize user input in logs, structured audit events |
+| **OWASP** | Never log credentials. With `logging.redact_sensitive`, the engine redacts log fields by key name. |
