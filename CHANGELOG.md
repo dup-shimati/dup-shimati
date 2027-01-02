@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 - unreleased
+## 0.1.0 - 2027-01-02
 
 First pre-release. Build it from source with `make all` on Linux or macOS.
 
@@ -22,5 +22,6 @@ First pre-release. Build it from source with `make all` on Linux or macOS.
 - The terminal UI keeps its changes in memory.
 - The built programs load the Rust libraries from the build directory, so they do not run after you move them to another machine.
 - The Kotlin processor and the Compose viewport are not connected to the engine.
+- A power cut that leaves a half-written record padded with zeros stops the log from opening. Restore it from a backup.
 - Windows does not work.
 - Nobody has independently audited the security. See [SECURITY.md](SECURITY.md).
