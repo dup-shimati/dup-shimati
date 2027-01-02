@@ -1,0 +1,25 @@
+# Changelog
+
+## 0.1.0 - unreleased
+
+First pre-release. Build it from source with `make all` on Linux or macOS.
+
+### What works
+
+- A command line tool and a terminal UI to set the parameters of a universe and compute its destiny.
+- An encrypted, signed, hash-chained log of the values you set with `TABLET_PASSPHRASE`.
+- `tablet verify` checks the log. [Backup and restore](docs/error-recovery.md#backup-and-restore) covers copying it.
+- A gRPC server, `me-engine`, over a Unix socket.
+
+### Known limitations
+
+- The engine checks each value against its type and range. It does not enforce rules that relate two values: it accepts 26 spatial with 22 compact dimensions.
+- `tablet claim` and the gate level do not persist between commands.
+- `tablet verify` cannot tell that someone removed records from the end of the log. Note the decree count with each backup.
+- Snapshots, rollback and export are not built. `tablet hash` prints no hash yet.
+- The me-lam score does not change, because no exploration runs.
+- The terminal UI keeps its changes in memory.
+- The built programs load the Rust libraries from the build directory, so they do not run after you move them to another machine.
+- The Kotlin processor and the Compose viewport are not connected to the engine.
+- Windows does not work.
+- Nobody has independently audited the security. See [SECURITY.md](SECURITY.md).
