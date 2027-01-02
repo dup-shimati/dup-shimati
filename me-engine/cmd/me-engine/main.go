@@ -154,7 +154,7 @@ func main() {
 	} else {
 		// Interactive: print state and dispatch demo operations
 		fmt.Println("=== DUP SHIMATI - Tablet of Destinies ===")
-		fmt.Printf("ME Engine v0.1.0 (Specification %d.%d)\n",
+		fmt.Printf("ME Engine v0.2.0 (Specification %d.%d)\n",
 			cfg.Tablet.SpecMajor, cfg.Tablet.SpecMinor)
 		fmt.Printf("Registered %d ME in physics domain.\n", reg.Count())
 		fmt.Printf("Evaluation order: %s\n", strings.Join(order, " -> "))

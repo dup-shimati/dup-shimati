@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.2.0 - unreleased
+## 0.2.0 - 2027-01-02
 
 - The CLI and TUI list the rules in `physics.me` that a configuration breaks. The change itself still goes through.
 - `SetMe` and `ReadState` return the same list in a new `warnings` field.
 - The Kotlin processor scores viability as the engine does, so the standard universe reads 0.807 instead of 0.899.
+- The engine and the package manifests state version 0.2.0.
 
 ## 0.1.1 - 2027-01-02
 
