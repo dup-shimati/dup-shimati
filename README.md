@@ -17,16 +17,17 @@ make all            # Build Rust + Go + Kotlin
 make test           # All tests across all languages
 make bench          # Criterion benchmarks
 
-# CLI
-cd me-engine && go run ./cmd/tablet/ destiny
-cd me-engine && go run ./cmd/tablet/ set spatial_dimensions 5
-cd me-engine && go run ./cmd/tablet/ status
+# CLI, built by make all. The passphrase is what makes changes persist.
+export TABLET_PASSPHRASE='choose-a-passphrase'
+(cd me-engine && ./tablet destiny)
+(cd me-engine && ./tablet set spatial_dimensions 5)
+(cd me-engine && ./tablet status)
 
 # Interactive TUI
-cd viewport/tui && go run ./cmd/tablet/
+(cd viewport/tui && go run ./cmd/tablet/)
 
 # Kotlin destiny smoke test
-cd destiny && ./gradlew run
+(cd destiny && ./gradlew run)
 ```
 
 ### Prerequisites

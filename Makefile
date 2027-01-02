@@ -66,12 +66,15 @@ proto:
 
 TUI_DIR := viewport/tui
 
+cli: rust
+	cd $(ME_ENGINE_DIR) && go build -o tablet ./cmd/tablet/
+
 tui: me-engine
 	cd $(TUI_DIR) && go build -o tablet ./cmd/tablet/
 
 # --- Combined ---
 
-go: me-engine tui
+go: me-engine cli tui
 
 all: rust go kotlin compose
 
@@ -81,7 +84,7 @@ test: rust-test go-test kotlin-test
 clean:
 	cd $(RUST_DIR) && cargo clean
 	cd $(ME_ENGINE_DIR) && go clean
-	rm -f $(ME_ENGINE_DIR)/me-engine
+	rm -f $(ME_ENGINE_DIR)/me-engine $(ME_ENGINE_DIR)/tablet
 	rm -f $(TUI_DIR)/tablet
 	cd destiny && ./gradlew clean --quiet 2>/dev/null || true
 	cd viewport/compose && ./gradlew clean --quiet 2>/dev/null || true
