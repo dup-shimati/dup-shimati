@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 - unreleased
+
+- The log refuses a record too large to read back and stops writing after a failed write.
+- Key generation wipes the seed.
+- With no time dimension, viability is 0 in every command and over gRPC.
+- `tablet set` and `tablet compare` accept whole numbers for decimal settings.
+- `make test` runs the Emesh compiler tests.
+
 ## 0.1.0 - 2027-01-02
 
 First pre-release. Build it from source with `make all` on Linux or macOS.
