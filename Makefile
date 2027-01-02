@@ -78,7 +78,10 @@ go: me-engine cli tui
 
 all: rust go kotlin compose
 
-test: rust-test go-test kotlin-test
+emesh-test:
+	cd emesh/compiler && cargo test
+
+test: rust-test emesh-test go-test kotlin-test
 	@echo "All tests passed."
 
 clean:
@@ -119,9 +122,6 @@ bench-nammu: ## Crypto benchmarks only
 
 bench-apsu: ## WAL benchmarks only
 	cd $(RUST_DIR) && cargo bench -p apsu
-
-fuzz-parser: ## Fuzz Emesh parser (requires nightly, 60s)
-	cd $(RUST_DIR) && cargo +nightly fuzz run fuzz_emesh_parser -- -max_total_time=60
 
 lint: rust-clippy ## Lint all code
 	cd $(ME_ENGINE_DIR) && go vet ./...
