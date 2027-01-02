@@ -7,6 +7,7 @@
 - With no time dimension, viability is 0 in every command and over gRPC.
 - `tablet set` and `tablet compare` accept whole numbers for decimal settings.
 - `make test` runs the Emesh compiler tests.
+- `LICENSE` holds the complete Business Source License text.
 
 ## 0.1.0 - 2027-01-02
 
