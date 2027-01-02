@@ -1510,7 +1510,8 @@
             "dna_stability",
             "synaptic_efficiency",
             "thermodynamic_cost",
-            "stellar_formation"
+            "stellar_formation",
+            "temporal_dimensions"
           ],
           "fidelity": "SCALING",
           "description": "Composite biological viability score",
@@ -1557,12 +1558,44 @@
               "operand_usize": null
             },
             {
+              "op": "PUSH_ME",
+              "operand_str": "temporal_dimensions",
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "PUSH_CONST_I64",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": 1,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "LT",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
+              "op": "OR",
+              "operand_str": null,
+              "operand_f64": null,
+              "operand_i64": null,
+              "operand_bool": null,
+              "operand_usize": null
+            },
+            {
               "op": "JMP_IF",
               "operand_str": null,
               "operand_f64": null,
               "operand_i64": null,
               "operand_bool": null,
-              "operand_usize": 20
+              "operand_usize": 24
             },
             {
               "op": "PUSH_ME",
@@ -1594,7 +1627,7 @@
               "operand_f64": null,
               "operand_i64": null,
               "operand_bool": null,
-              "operand_usize": 13
+              "operand_usize": 17
             },
             {
               "op": "PUSH_CONST_F64",
@@ -1618,7 +1651,7 @@
               "operand_f64": null,
               "operand_i64": null,
               "operand_bool": null,
-              "operand_usize": 19
+              "operand_usize": 23
             },
             {
               "op": "PUSH_ME",
@@ -1674,7 +1707,7 @@
               "operand_f64": null,
               "operand_i64": null,
               "operand_bool": null,
-              "operand_usize": 22
+              "operand_usize": 26
             },
             {
               "op": "PUSH_CONST_F64",
