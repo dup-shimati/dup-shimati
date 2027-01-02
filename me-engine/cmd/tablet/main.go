@@ -9,10 +9,10 @@
 //	tablet get <me>         Read ME value (NAMRU)
 //	tablet destiny          Compute destiny (ZAHRIM)
 //	tablet status           Health check (ADDU)
-//	tablet snapshot         Create snapshot (MUMMU)
+//	tablet snapshot         Create snapshot (not built yet)
 //	tablet rollback <seq>   Rollback (GISHNUMUNAB)
 //	tablet verify           Chain integrity audit (LUGALABDUBUR)
-//	tablet export           Export decree range (PAGALGUENNA)
+//	tablet export           Export decrees (not built yet)
 //	tablet gate <level>     Set gate level (TUTU)
 //	tablet gates            View all gates (ZIUKKINNA)
 //	tablet info             System info
@@ -39,6 +39,9 @@ func main() {
 	}
 
 	cmd := os.Args[1]
+	if why := unavailable[cmd]; why != "" {
+		fatal("%s: %s", cmd, why)
+	}
 
 	// Load config
 	cfg, err := config.Load("tablet.toml")
@@ -144,22 +147,10 @@ func main() {
 		fmt.Printf("  persisted: %v\n", h.Persisted)
 		fmt.Printf("  dead:      %v\n", h.IsDead)
 
-	case "snapshot":
-		r := disp.Execute(operations.Request{Op: operations.OpMummu})
-		printResult("MUMMU (Snapshot)", r)
-
-	case "rollback":
-		r := disp.Execute(operations.Request{Op: operations.OpGishnumunab})
-		printResult("GISHNUMUNAB (Rollback)", r)
-
 	case "verify":
 		if err := verifyCommand(os.Stdout, srv, cfg.Storage.WALDir); err != nil {
 			fatal("verify: %v", err)
 		}
-
-	case "export":
-		r := disp.Execute(operations.Request{Op: operations.OpPagalguenna})
-		printResult("PAGALGUENNA (Export)", r)
 
 	case "gate":
 		if len(os.Args) < 3 {
@@ -225,14 +216,6 @@ func main() {
 			printResult("ENBILULU-EPADUN (Batch Sensitivity)", r)
 		}
 
-	case "pause":
-		r := disp.Execute(operations.Request{Op: operations.OpKinma})
-		printResult("KINMA (Pause)", r)
-
-	case "resume":
-		r := disp.Execute(operations.Request{Op: operations.OpEsiskur})
-		printResult("ESISKUR (Resume)", r)
-
 	case "hash":
 		r := disp.Execute(operations.Request{Op: operations.OpMesharu})
 		printResult("MESHARU (Hash)", r)
@@ -256,7 +239,7 @@ func printUsage() {
 	fmt.Println("  destiny               Compute destiny (ZAHRIM)")
 	fmt.Println("  status                Health check (ADDU)")
 	fmt.Println("  snapshot              Create snapshot (MUMMU)")
-	fmt.Println("  rollback              Rollback to last snapshot")
+	fmt.Println("  rollback              Rollback to a snapshot (not built yet)")
 	fmt.Println("  verify                Chain integrity audit")
 	fmt.Println("  export                Export decree range")
 	fmt.Println("  gate <1-7>            Set gate level (TUTU)")
@@ -264,8 +247,8 @@ func printUsage() {
 	fmt.Println("  info                  System information")
 	fmt.Println("  compare <me=val>...   Compare destiny with overrides")
 	fmt.Println("  sensitivity [me]      Sensitivity analysis")
-	fmt.Println("  pause                 Pause generative ops")
-	fmt.Println("  resume                Resume generative ops")
+	fmt.Println("  pause                 Pause (no effect from the CLI)")
+	fmt.Println("  resume                Resume (no effect from the CLI)")
 	fmt.Println("  hash                  Full system state hash")
 }
 
