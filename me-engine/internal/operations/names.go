@@ -917,10 +917,8 @@ func (d *Dispatcher) execGishnumunab(req Request) Response {
 
 // LUGALABDUBUR: Verify hash chain integrity (full audit).
 func (d *Dispatcher) execLugalabdubur(req Request) Response {
-	meCount := d.registry.Count()
-	valCount := len(d.config.Values)
-	return Response{OK: true, Op: req.Op,
-		Error: fmt.Sprintf("chain audit: %d ME registered, %d values set, integrity OK", meCount, valCount)}
+	// The dispatcher holds values, not the log, so it cannot check anything.
+	return Response{OK: false, Op: req.Op, Error: "nothing was checked: the dispatcher has no decree log"}
 }
 
 // PAGALGUENNA: Export decree range.

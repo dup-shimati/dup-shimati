@@ -443,8 +443,8 @@ func TestGishnumunabNoSnapshot(t *testing.T) {
 func TestLugalabdubur(t *testing.T) {
 	d := makeDisp()
 	r := d.Execute(Request{Op: OpLugalabdubur})
-	if !r.OK {
-		t.Fatalf("LUGALABDUBUR: %s", r.Error)
+	if r.OK {
+		t.Fatalf("LUGALABDUBUR claimed success without a log: %s", r.Error)
 	}
 }
 
