@@ -28,7 +28,7 @@ The system is built across three languages:
 
 Rust must be installed via [rustup](https://rustup.rs/). Go must include CGo
 support (enabled by default on most platforms). The JDK is only needed for the
-Kotlin destiny processor.
+Kotlin destiny processor and the Compose viewport.
 
 ### Platform Notes
 
@@ -86,11 +86,11 @@ Expected output:
 ```
 Tablet:     Tablet of Destinies
 Spec:       1.0
-ME count:   16
+ME count:   24
 WAL dir:    ./data/wal
 Batch mode: default
 Crypto:     blake3/ed25519/xchacha20-poly1305/argon2id
-  GIBIL: crypto algorithms: blake3, ed25519, xchacha20-poly1305, argon2id
+  crypto: hash=BLAKE3(50yr), sig=Ed25519(30yr), aead=XChaCha20-Poly1305(40yr), kdf=Argon2id(50yr)
 ```
 
 ### 2. Check System Status
@@ -104,15 +104,16 @@ Expected output:
 
 ```
 [OK] ADDU (Status)
-  me-lam:    0.550 (HEALTHY)
+  ME registered: 24, config values: 24, gate: 1, resolved: true
+  me-lam:    0.548 (HEALTHY)
   action:    none
   decrees:   0
   persisted: false
   dead:      false
 ```
 
-The me-lam value (0.550) indicates the system's equilibrium health. Values in
-[0.4, 0.7] are healthy.
+The me-lam value (0.548) indicates the system's equilibrium health. Values in
+[0.4, 0.7] are healthy. Its inputs are fixed in the current build.
 
 ### 3. Compute a Destiny
 
@@ -132,22 +133,27 @@ Expected output:
   Molecular chem:     true
   Thermo cost:        1.000
   Force law exponent: 2.0
-  Bio viability:      1.000
+  Bio viability:      0.807
   All Annuna passed:  true
-  Overall viability:  1.000
+  Overall viability:  0.807
 ```
 
 ### 4. Change a Parameter and See What Happens
 
-Set spatial dimensions to 5 (a universe with 5 large spatial dimensions):
+Set spatial dimensions to 5 (a universe with 5 large spatial dimensions).
+
+Set a passphrase first. Without `TABLET_PASSPHRASE` the CLI does not save the
+change and the next command starts from defaults. The first run creates the
+holder key in `data/holder.key`. Keep the passphrase.
 
 ```bash
 cd me-engine
+export TABLET_PASSPHRASE='choose-your-own'
 go run ./cmd/tablet/ set spatial_dimensions 5
 go run ./cmd/tablet/ destiny
 ```
 
-Expected output:
+Expected output (the first run also says that it creates the key):
 
 ```
 [OK] ASARU (Set)
@@ -176,9 +182,8 @@ go run ./cmd/tablet/ gate 1
 go run ./cmd/tablet/ gate 7
 ```
 
-At Gate 1 (shugurra/crown), you see the full sovereignty view with all ME
-visible. At Gate 7 (royal robe), most metadata is stripped -you see only
-raw values.
+At Gate 1 (shugurra/crown) all 24 ME are visible. At Gate 7 (royal robe) 10 are
+visible and 14 are stripped. The CLI prints these counts, not the values.
 
 ### 6. Launch the Interactive TUI
 
@@ -189,28 +194,29 @@ cd viewport/tui
 go run ./cmd/tablet/
 ```
 
-This opens a full-screen terminal application. See the
+This opens a full-screen terminal application. It runs in memory: it does not
+read `tablet.toml` or your saved values. See the
 [TUI Manual](tui-manual.md) for keyboard shortcuts and navigation.
 
 ## Key Concepts Glossary
 
 | Term | Sumerian Origin | What It Means |
 |------|----------------|---------------|
-| **ME** (pronounced "may") | divine powers/decrees | A configurable parameter of the universe. Each ME has a typed domain, range constraints, and optional dependencies on other ME. |
+| **ME** (pronounced "may") | divine powers/decrees | A parameter of the universe, set by you or computed. Each ME has a typed domain, range constraints and optional dependencies on other ME. |
 | **Decree** | decree of fate | An immutable state change recorded in the WAL. Once written, a decree cannot be altered or deleted. |
-| **Gate** | Seven Gates of Inanna's Descent | An abstraction level. Gate 1 shows the most detail; Gate 7 shows raw values only. Each gate "strips" one layer of information. |
+| **Gate** | Seven Gates of Inanna's Descent | An abstraction level. Gate 1 shows the most detail; deeper gates show fewer ME. |
 | **Annuna** | the seven judges of the underworld | Seven validator functions that evaluate whether a configuration is viable. All seven must pass for a configuration to be classified as viable. |
-| **me-lam** | "radiant splendor" | The system's equilibrium health signal. Computed from five components (exploration efficiency, discovery rate, novelty, convergence, integrity). Target range: [0.4, 0.7]. |
-| **Crystal** | compressed history | A distilled summary of the decree chain. Created during metabolic cycles (nam-shub) to keep startup time bounded. |
-| **Tablet** | the Tablet of Destinies | The entire persistent state of the system: WAL + index + configuration + exploration history. |
+| **me-lam** | "radiant splendor" | The system's equilibrium health signal. Computed from five components (exploration efficiency, discovery rate, novelty, convergence, integrity), which are fixed in the current build. Target range: [0.4, 0.7]. |
+| **Crystal** | compressed history | A distilled summary of the decree chain. The programs do not create Crystals yet. |
+| **Tablet** | the Tablet of Destinies | The persistent state of the system: the log (WAL) and the holder key. |
 | **Holder** | the one who holds the Tablet | The authenticated user who can issue decrees. Identified by an Ed25519 keypair. |
-| **Apsu** | the primordial freshwater abyss | The persistence layer (WAL, decree chain, snapshots). |
-| **Tiamat** | the primordial saltwater chaos | The exploration engine (population, mutation, fitness). |
-| **Mingling** | where Apsu and Tiamat mix | The boundary between exploration and exploitation, governed by UCB1 bandit algorithm and temperature control. |
+| **Apsu** | the primordial freshwater abyss | The persistence layer (WAL, decree chain). |
+| **Tiamat** | the primordial saltwater chaos | The exploration engine (population, mutation, fitness). A library; the programs do not use it yet. |
+| **Mingling** | where Apsu and Tiamat mix | The boundary between exploration and exploitation, governed by UCB1 bandit algorithm and temperature control. A library; the programs do not use it yet. |
 | **Nammu** | the primordial mother | The cryptographic foundation (hashing, signing, sealing, KDF). |
 | **Destiny** | nam-tar (fate that cannot be altered) | The computed outcome of a configuration: what kind of universe results from these parameters. |
-| **Igi-gal** | "great eye" | The self-observation module that monitors system health. |
-| **Nam-shub** | incantation of renewal | The metabolic cycle that distills history into Crystals. |
+| **Igi-gal** | "great eye" | A self-observation library. The programs do not use it yet. |
+| **Nam-shub** | incantation of renewal | The metabolic cycle that distills history into Crystals. A library; the programs do not use it yet. |
 
 ## Quick Configuration
 
@@ -218,10 +224,10 @@ The Tablet reads its configuration from `tablet.toml`. Copy the default
 config to get started:
 
 ```bash
-cp config/tablet.toml tablet.toml
+cp config/tablet.toml me-engine/tablet.toml
 ```
 
-Run the programs from that directory. Key settings to customize:
+Run the programs from that directory. Settings in the file:
 
 ```toml
 [tablet]
@@ -231,16 +237,16 @@ name = "My Physics Lab"
 wal_dir = "./data/wal"
 
 [batch]
-# "default" for research, "paranoid" for critical work
+# No effect yet: every change is synced to disk
 mode = "default"
 
-[logging]
+[logging]             # read by me-engine only
 level = "info"        # error, warn, info, debug, trace
 format = "pretty"     # "json" for production, "pretty" for development
 
-[tui]
+[tui]                 # no effect yet
 theme = "default"     # default, dark, light, accessible
-show_fidelity = true  # Show [EXACT]/[SCALING] tags on computed ME
+show_fidelity = true
 ```
 
 See the [Configuration Guide](configuration-guide.md) for the complete

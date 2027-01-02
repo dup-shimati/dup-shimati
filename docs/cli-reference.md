@@ -10,19 +10,14 @@ Complete command reference for the `tablet` command-line interface.
 tablet <command> [arguments...]
 ```
 
-The `tablet` CLI provides non-interactive access to all core Tablet operations.
-Each command maps to one of the 50 Named Operations (Names of Marduk).
+The `tablet` CLI is the non-interactive interface to the Tablet. Most commands
+map to one of the 50 Named Operations (Names of Marduk).
 
 ## Configuration
 
-The CLI loads `tablet.toml` from the current directory. Override with:
-
-```bash
-tablet --config /path/to/tablet.toml <command>
-```
-
-If no config file is found, sensible defaults are used (in-memory mode, no
-persistence).
+The CLI reads `tablet.toml` from the current directory. There is no flag for
+another path. Without the file the CLI uses built-in defaults. Persistence
+depends only on `TABLET_PASSPHRASE`, not on the config file.
 
 ## Persistence
 
@@ -46,8 +41,8 @@ holder:3fa9... ./data/holder.key
 The Ed25519 private key is encrypted with a key that Argon2id derives from
 `TABLET_PASSPHRASE` and saved to `[holder] key_file`. Keep the passphrase:
 there is no way to recover the key without it. An existing key is never
-replaced. Setting `TABLET_PASSPHRASE` on any other command creates the key
-too, if it is missing.
+replaced. Setting `TABLET_PASSPHRASE` on another command that opens the
+Tablet creates the key too, if it is missing. `verify` does not.
 
 ---
 
@@ -70,22 +65,17 @@ Claim the Tablet as holder.
 
 **Operation:** HEGAL (op 26) -Claim the Tablet
 
-**Description:** Issues a HEGAL decree, binding the current keypair as the
-Tablet's holder. This is a nam-tar (irreversible) operation. Only one holder
-can be active at a time.
+**Description:** Marks the Tablet as claimed for the length of this command.
+It writes no decree and binds no key, so the claim is gone when the command
+ends and a second `claim` succeeds too.
 
 **Example:**
 
 ```bash
 $ tablet claim
 [OK] HEGAL (Claim)
+  Tablet claimed (HEGAL). You are the holder.
 ```
-
-**Errors:**
-
-| Message | Cause | Fix |
-|---------|-------|-----|
-| `tablet already claimed` | Another holder key is bound | Use `tablet info` to see current holder |
 
 ---
 
@@ -98,17 +88,17 @@ Set a single ME value.
 **Operation:** ASARU (op 6) -Set single ME value
 
 **Description:** Sets the specified ME to the given value. The value is
-validated against the ME's domain (type and range). All dependent computed
-ME are automatically re-evaluated.
+validated against the ME's domain (type and range). All computed ME are
+re-evaluated. The value is saved only when `TABLET_PASSPHRASE` is set.
 
 **Arguments:**
 
 | Arg | Type | Description |
 |-----|------|-------------|
 | `me_id` | string | The ME identifier (e.g., `spatial_dimensions`) |
-| `value` | auto-detected | Integer, float, boolean (`true`/`false`), or enum string |
+| `value` | auto-detected | Integer, float, boolean (`true`/`false`), or enum string. Write a float with a decimal point or exponent (`1.0`, not `1`) |
 
-**Example:**
+**Example** (with `TABLET_PASSPHRASE` set):
 
 ```bash
 $ tablet set spatial_dimensions 5
@@ -125,10 +115,14 @@ $ tablet set compact_topology calabi_yau_3
 
 | Message | Cause | Fix |
 |---------|-------|-----|
-| `unknown ME: xyz` | ME ID not in registry | Check spelling; use `tablet info` for ME count |
-| `ME xyz is computed (read-only)` | Attempted to set a computed ME | Computed ME derive from dependencies; set the upstream ME instead |
-| `ME xyz: value 30 outside range [1, 26]` | Value out of declared bounds | Check the ME definition for valid range |
-| `ME xyz: expected integer, got float` | Type mismatch | Use the correct type (e.g., `3` not `3.0` for integers) |
+| `unknown ME: xyz` | ME ID not in registry | Check spelling |
+| `cannot set computed ME: xyz` | Attempted to set a computed ME | Computed ME derive from dependencies; set the upstream ME instead |
+| `ME spatial_dimensions: value 30 outside range [1, 26]` | Value out of declared bounds | Use a value in the range |
+| `ME spatial_dimensions: expected integer, got 1` | Type mismatch (the number is an internal type code) | Use the correct type (e.g., `3` not `3.0` for integers) |
+
+With `TABLET_PASSPHRASE` set, these print as `FATAL: set <me_id>: ...` and exit
+with status 1. Without it, they print as `[FAIL] ASARU (Set): ...`, the
+computed case reads `ME xyz is computed (read-only)` and the exit status is 0.
 
 ---
 
@@ -159,7 +153,7 @@ $ tablet get force_law_exponent
 
 | Message | Cause | Fix |
 |---------|-------|-----|
-| `unknown ME: xyz` | ME not registered | Check spelling |
+| `ME xyz not found` | ME not registered | Check spelling |
 
 ---
 
@@ -171,10 +165,10 @@ Compute the destiny of the current configuration.
 
 **Operation:** ZAHRIM (op 21) -Compute destiny
 
-**Description:** Evaluates all computed ME, runs the seven Annuna judges,
-and computes the overall viability of the current universe configuration.
-The result shows whether the configuration supports stable orbits, atomic
-binding, molecular chemistry, and biological viability.
+**Description:** Runs the seven Annuna judges and computes the overall
+viability of the current configuration. The result shows whether the
+configuration supports stable orbits, atomic binding, molecular chemistry and
+biological viability.
 
 **Example:**
 
@@ -186,9 +180,9 @@ $ tablet destiny
   Molecular chem:     true
   Thermo cost:        1.000
   Force law exponent: 2.0
-  Bio viability:      1.000
+  Bio viability:      0.807
   All Annuna passed:  true
-  Overall viability:  1.000
+  Overall viability:  0.807
 ```
 
 **Output fields:**
@@ -214,18 +208,20 @@ Display system health.
 
 **Operation:** ADDU (op 44) -System health check
 
-**Description:** Computes the current me-lam equilibrium index and reports
-the system's overall health status.
+**Description:** Prints the me-lam equilibrium index, the decree count and the
+persistence state. Nothing feeds live signals into me-lam yet, so the CLI
+always reports 0.548.
 
-**Example:**
+**Example** (new Tablet, no `TABLET_PASSPHRASE`):
 
 ```bash
 $ tablet status
 [OK] ADDU (Status)
-  me-lam:    0.550 (HEALTHY)
+  ME registered: 24, config values: 24, gate: 1, resolved: true
+  me-lam:    0.548 (HEALTHY)
   action:    none
-  decrees:   42
-  persisted: true
+  decrees:   0
+  persisted: false
   dead:      false
 ```
 
@@ -233,23 +229,22 @@ $ tablet status
 
 | Field | Description |
 |-------|-------------|
-| me-lam | Equilibrium index [0.0 - 1.0]. Target: [0.4, 0.7] |
-| status | DEAD / CRISIS / STRESSED / HEALTHY / OVERHEATED / PEAK |
-| action | Restoring action (none if healthy) |
-| decrees | Total decree count in the WAL |
+| me-lam | Equilibrium index [0.0 - 1.0], with its status in parentheses. Target: [0.4, 0.7] |
+| action | Suggested restoring action (none if healthy). Nothing carries it out |
+| decrees | Decree count in the WAL |
 | persisted | Whether WAL persistence is active |
-| dead | Whether the system is in an unrecoverable state |
+| dead | Whether the WAL marks the Tablet as dead |
 
 **me-lam status values:**
 
-| Status | Range | Meaning |
-|--------|-------|---------|
-| DEAD | = 0 | Unrecoverable; one or more components at zero |
-| CRISIS | < 0.3 | System is in disorder; automatic restoring forces activate |
-| STRESSED | [0.3, 0.4) | Below target but recovering |
-| HEALTHY | [0.4, 0.7] | Target equilibrium range |
-| OVERHEATED | (0.7, 0.8] | Transient high performance; cooling forces activate |
-| PEAK | > 0.8 | Unsustainable; aggressive cooling applied |
+| Status | Range |
+|--------|-------|
+| DEAD | = 0 |
+| CRISIS | < 0.3 |
+| STRESSED | [0.3, 0.4) |
+| HEALTHY | [0.4, 0.7] |
+| OVERHEATED | (0.7, 0.8] |
+| PEAK | > 0.8 |
 
 ---
 
@@ -304,25 +299,25 @@ Set the current gate level.
 
 **Operation:** TUTU (op 13) -Jump to gate level
 
-**Description:** Jumps directly to the specified gate level (1-7). Each
-gate strips one layer of information. See the
-[TUI Manual](tui-manual.md) for details on what each gate reveals.
+**Description:** Shows how many ME are visible at the given gate level (1-7).
+The level is not saved between commands. ME values are hidden from gate 4 down.
+See the [TUI Manual](tui-manual.md) for what each gate hides.
 
 **Example:**
 
 ```bash
 $ tablet gate 3
 [OK] TUTU (Gate)
-  Gate 3: Gate 3: Double Strand (Twin Beads)
-  Visible: 12 ME, Stripped: 4
+  Gate 3: Kur-igi (double strand) - Relationships
+  Visible: 24 ME, Stripped: 0
 ```
 
 **Errors:**
 
 | Message | Cause | Fix |
 |---------|-------|-----|
-| `invalid gate level: 0` | Level outside 1-7 | Use a level between 1 and 7 |
-| `gate position locked (ZIKU)` | Gate traversal is locked | Unlock first (not available in CLI) |
+| `gate level must be 1-7` | Level outside 1-7 | Use a level between 1 and 7 |
+| `invalid gate level: abc` | Level is not a number | Use a level between 1 and 7 |
 
 ---
 
@@ -342,13 +337,13 @@ visible and stripped ME at each level.
 ```bash
 $ tablet gates
 [OK] ZIUKKINNA (All Gates)
-  Gate 1: Gate 1: Shugurra (Crown of the Steppe) (16 visible, 0 stripped)
-  Gate 2: Gate 2: Lapis Beads (Small Stones) (16 visible, 0 stripped)
-  Gate 3: Gate 3: Double Strand (Twin Beads) (12 visible, 4 stripped)
-  Gate 4: Gate 4: Breastplate (Come, Man, Come!) (10 visible, 6 stripped)
-  Gate 5: Gate 5: Gold Ring (9 visible, 7 stripped)
-  Gate 6: Gate 6: Lapis Measuring Rod and Line (7 visible, 9 stripped)
-  Gate 7: Gate 7: Royal Robe (Pala Garment) (5 visible, 11 stripped)
+  Gate 1: Kur-gal (shugurra/crown) - Sovereignty (24 visible, 0 stripped)
+  Gate 2: Kur-mah (lapis beads) - Communication (24 visible, 0 stripped)
+  Gate 3: Kur-igi (double strand) - Relationships (24 visible, 0 stripped)
+  Gate 4: Kur-dim (breastplate) - Validation (17 visible, 7 stripped)
+  Gate 5: Kur-nam (gold ring) - Commitment (17 visible, 7 stripped)
+  Gate 6: Kur-sag (measuring rod) - Computation (10 visible, 14 stripped)
+  Gate 7: Kur-nu (royal robe) - Raw Substrate (10 visible, 14 stripped)
 ```
 
 ---
@@ -362,7 +357,8 @@ Display system information.
 **Operation:** GIBIL (op 43) -system info + crypto algorithm query
 
 **Description:** Shows the Tablet's name, specification version, ME count,
-storage paths, batch mode, and active cryptographic algorithms.
+WAL directory, batch mode and the algorithm names from the config, then the
+fixed algorithm list.
 
 **Example:**
 
@@ -370,11 +366,11 @@ storage paths, batch mode, and active cryptographic algorithms.
 $ tablet info
 Tablet:     My Tablet of Destinies
 Spec:       1.0
-ME count:   16
+ME count:   24
 WAL dir:    ./data/wal
 Batch mode: default
 Crypto:     blake3/ed25519/xchacha20-poly1305/argon2id
-  GIBIL: crypto algorithms: blake3, ed25519, xchacha20-poly1305, argon2id
+  crypto: hash=BLAKE3(50yr), sig=Ed25519(30yr), aead=XChaCha20-Poly1305(40yr), kdf=Argon2id(50yr)
 ```
 
 ---
@@ -396,9 +392,11 @@ without permanently changing any values.
 ```bash
 $ tablet compare spatial_dimensions=5
 [OK] ENBILULU (Compare)
+  viability delta: -0.807 (current=0.807, alternate=0.000)
 
 $ tablet compare spatial_dimensions=4 compact_dimensions=6
 [OK] ENBILULU (Compare)
+  viability delta: -0.807 (current=0.807, alternate=0.000)
 ```
 
 **Errors:**
@@ -406,6 +404,9 @@ $ tablet compare spatial_dimensions=4 compact_dimensions=6
 | Message | Cause | Fix |
 |---------|-------|-----|
 | `invalid override: foo` | Missing `=` separator | Use `me_id=value` format |
+
+Overrides are not checked. An unknown ME name changes nothing and an
+out-of-range value is accepted.
 
 ---
 
@@ -419,18 +420,21 @@ Run sensitivity analysis on one or all ME.
 - With `me_id`: EPADUN (op 24) -single ME sensitivity analysis
 - Without: ENBILULU-EPADUN (op 46) -batch sensitivity across all ME
 
-**Description:** Varies the specified ME (or all ME) across its range and
-reports how the destiny changes. Useful for identifying which parameters
-have the strongest influence on viability.
+**Description:** With `me_id`, prints the viability at the current value and at
+-10% and +10% (numeric ME only). Without it, raises each numeric settable ME
+that is not zero (integers by 1, floats by 10%) and counts how many change the
+viability by more than 0.01.
 
 **Example:**
 
 ```bash
 $ tablet sensitivity spatial_dimensions
 [OK] EPADUN (Sensitivity)
+  sensitivity(spatial_dimensions): baseline_viability=0.807 | -10%=0.000 | +10%=0.807
 
 $ tablet sensitivity
 [OK] ENBILULU-EPADUN (Batch Sensitivity)
+  batch sensitivity: baseline=0.807, 2/24 ME are sensitivity-significant
 ```
 
 ---
@@ -450,21 +454,22 @@ No effect from the CLI, for the same reason as `pause`. The command fails.
 
 ### hash
 
-Compute a full system state hash.
+Report the size of the state hash input.
 
 **Syntax:** `tablet hash`
 
 **Operation:** MESHARU (op 50) -Full system state hash
 
-**Description:** Computes a BLAKE3 hash over the entire system state: all
-ME values, decree chain head, configuration, and metadata. Useful for
-verifying that two Tablets are in identical states.
+**Description:** No hash is computed yet. The command prints the byte length of
+the ME values it would hash and the ME count. Do not use it to compare two
+Tablets.
 
 **Example:**
 
 ```bash
 $ tablet hash
 [OK] MESHARU (Hash)
+  state hash input: 570 bytes, 24 ME
 ```
 
 ---
@@ -473,8 +478,10 @@ $ tablet hash
 
 | Code | Meaning |
 |------|---------|
-| 0 | Success |
-| 1 | Error (unknown command, validation failure, or system error) |
+| 0 | Success, or an operation that printed `[FAIL]` |
+| 1 | Unknown command or a `FATAL:` error |
+
+Scripts must check the output for `[FAIL]`.
 
 ## Error Message Reference
 
@@ -483,30 +490,18 @@ $ tablet hash
 | Error | Meaning |
 |-------|---------|
 | `unknown ME: <id>` | The ME identifier is not registered in the physics domain |
-| `ME <id> is computed (read-only)` | Cannot set a computed ME; set its dependencies instead |
+| `ME <id> not found` | `get` on an unknown ME |
+| `ME <id> is computed (read-only)`, `cannot set computed ME: <id>` | Cannot set a computed ME; set its dependencies instead |
 | `ME <id>: value <v> outside range [min, max]` | Value violates the ME's declared bounds |
-| `ME <id>: expected <type>, got <type>` | Type mismatch (e.g., float given for integer ME) |
+| `ME <id>: expected <type>, got <code>` | Type mismatch (e.g., float given for integer ME) |
 | `ME <id>: invalid enum value "<v>"` | Enum value not in the ME's declared set |
 
 ### Gate Errors
 
 | Error | Meaning |
 |-------|---------|
-| `gate position locked (ZIKU)` | Gate traversal was locked; unlock before navigating |
-| `already at deepest gate (7)` | Cannot descend below gate 7 |
-| `already at surface gate (1)` | Cannot ascend above gate 1 |
 | `gate level must be 1-7` | Invalid gate number supplied |
-
-### System Errors
-
-| Error | Meaning |
-|-------|---------|
-| `evaluation failed: dependency cycle detected` | ME dependency graph has a cycle |
-| `no snapshots available` | No MUMMU snapshot exists for rollback |
-| `rollback blocked by nam-tar` | Irreversible decree prevents rollback |
-| `tablet already claimed` | HEGAL already issued by another holder |
-| `system is paused` | Resume with `tablet resume` before using generative operations |
-| `DEAD (no recovery)` | me-lam reached zero; system requires revival (op 47) |
+| `invalid gate level: <s>` | The argument is not a number |
 
 ## Named Operations Quick Reference
 
@@ -542,18 +537,18 @@ $ tablet hash
 | 28 | GILMA | (internal) | Authority |
 | 29 | AGILMA | (internal) | Authority |
 | 30 | ZULUM | (internal) | Authority |
-| 31 | MUMMU | `snapshot` | Integrity |
-| 32 | GISHNUMUNAB | `rollback` | Integrity |
+| 31 | MUMMU | `snapshot` (not built) | Integrity |
+| 32 | GISHNUMUNAB | `rollback` (not built) | Integrity |
 | 33 | LUGALABDUBUR | `verify` | Integrity |
-| 34 | PAGALGUENNA | `export` | Integrity |
+| 34 | PAGALGUENNA | `export` (not built) | Integrity |
 | 35 | LUGALDURMAH | (internal) | Integrity |
 | 36 | ARANUNNA | (internal) | Defense |
 | 37 | DUMUDUKU | (internal) | Defense |
 | 38 | LUGALLANNA | (internal) | Defense |
 | 39 | LUGALUGGA | (internal) | Defense |
 | 40 | IRKINGU | (internal) | Defense |
-| 41 | KINMA | `pause` | Meta |
-| 42 | ESISKUR | `resume` | Meta |
+| 41 | KINMA | `pause` (no effect) | Meta |
+| 42 | ESISKUR | `resume` (no effect) | Meta |
 | 43 | GIBIL | `info` | Meta |
 | 44 | ADDU | `status` | Meta |
 | 45 | ASHARU | (internal) | Meta |
