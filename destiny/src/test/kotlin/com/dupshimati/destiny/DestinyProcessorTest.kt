@@ -105,6 +105,10 @@ class DestinyProcessorTest {
         assertFalse(destiny.allAnnunaPassed)
         // Judge 4 (Information Coherence) should fail.
         assertFalse(destiny.annunaVerdicts[3].passed, "No time = no causality")
+        assertEquals(0.0, destiny.dnaStability.value)
+        assertEquals(0.0, destiny.synapticEfficiency.value)
+        assertEquals(0.0, destiny.biologicalViability.value)
+        assertEquals(0.0, destiny.overallViability)
     }
 
     @Test
