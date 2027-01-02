@@ -340,14 +340,7 @@ func (d *Dispatcher) execAsaru(req Request) Response {
 	if req.MeID == "" || req.Value == nil {
 		return Response{OK: false, Error: "ASARU requires me_id and value", Op: req.Op}
 	}
-	def, ok := d.registry.Get(req.MeID)
-	if !ok {
-		return Response{OK: false, Error: fmt.Sprintf("unknown ME: %s", req.MeID), Op: req.Op}
-	}
-	if def.Computed {
-		return Response{OK: false, Error: fmt.Sprintf("ME %s is computed (read-only)", req.MeID), Op: req.Op}
-	}
-	if err := def.Validate(*req.Value); err != nil {
+	if err := d.checkSettable(req.MeID, *req.Value); err != nil {
 		return Response{OK: false, Error: err.Error(), Op: req.Op}
 	}
 	d.config.Set(req.MeID, *req.Value)
@@ -358,6 +351,18 @@ func (d *Dispatcher) execAsaru(req Request) Response {
 	}
 
 	return Response{OK: true, Op: req.Op, Config: d.config}
+}
+
+// checkSettable reports why a holder could not give an ME this value.
+func (d *Dispatcher) checkSettable(meID string, v me.Value) error {
+	def, ok := d.registry.Get(meID)
+	if !ok {
+		return fmt.Errorf("unknown ME: %s", meID)
+	}
+	if def.Computed {
+		return fmt.Errorf("ME %s is computed (read-only)", meID)
+	}
+	return def.Validate(v)
 }
 
 // ASARUALIM: Set multiple ME values (batch).
@@ -680,6 +685,9 @@ func (d *Dispatcher) execEnbilulu(req Request) Response {
 		hypo.Set(meID, val)
 	}
 	for meID, val := range req.Values {
+		if err := d.checkSettable(meID, val); err != nil {
+			return Response{OK: false, Error: err.Error(), Op: req.Op}
+		}
 		hypo.Set(meID, val)
 	}
 	_, _ = me.Evaluate(d.registry, hypo)
