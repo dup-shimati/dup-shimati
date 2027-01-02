@@ -1,0 +1,9 @@
+[
+  {"name": "standard", "set": {}, "viability": 0.8075, "broken": []},
+  {"name": "no time", "set": {"temporal_dimensions": 0}, "viability": 0, "broken": []},
+  {"name": "four spatial", "set": {"spatial_dimensions": 4}, "viability": 0, "broken": []},
+  {"name": "six compact with g2 topology", "set": {"compact_dimensions": 6}, "viability": 0.8972, "broken": ["m_theory_topology"]},
+  {"name": "six compact with calabi-yau", "set": {"compact_dimensions": 6, "compact_topology": "calabi_yau_3"}, "viability": 0.8972, "broken": []},
+  {"name": "past the bosonic bound", "set": {"spatial_dimensions": 26, "compact_dimensions": 22, "compact_topology": "toroidal"}, "viability": 0, "broken": ["bosonic_string_bound"]},
+  {"name": "one dimension in all", "set": {"spatial_dimensions": 1, "temporal_dimensions": 0, "compact_dimensions": 0, "compact_topology": "toroidal"}, "viability": 0, "broken": ["total_dimensionality_positive"]}
+]

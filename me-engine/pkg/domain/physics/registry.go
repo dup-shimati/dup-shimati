@@ -45,5 +45,8 @@ func RegisterAll(reg *me.Registry) error {
 			return err
 		}
 	}
+	if err := loader.AddConstraints(reg, compiled); err != nil {
+		return fmt.Errorf("physics rules: %w", err)
+	}
 	return nil
 }

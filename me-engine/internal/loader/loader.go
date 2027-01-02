@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/dup-shimati/dup-shimati/me-engine/internal/me"
 )
@@ -53,6 +54,8 @@ type ConstraintIR struct {
 	Name             string   `json:"name"`
 	AppliesTo        []string `json:"applies_to"`
 	ViolationMessage *string  `json:"violation_message"`
+
+	InvariantBytecode []InstructionIR `json:"invariant_bytecode"`
 }
 
 // LoadFromFile reads a ME-IR JSON file and builds a me.Registry.
@@ -76,7 +79,64 @@ func LoadFromJSON(data []byte) (*me.Registry, error) {
 			return nil, fmt.Errorf("register %s: %w", def.ID, err)
 		}
 	}
+	if err := AddConstraints(reg, data); err != nil {
+		return nil, err
+	}
 	return reg, nil
+}
+
+// AddConstraints reads the constraints into a registry that already holds the
+// ME they name.
+func AddConstraints(reg *me.Registry, data []byte) error {
+	var ir MeIR
+	if err := json.Unmarshal(data, &ir); err != nil {
+		return fmt.Errorf("parse ME-IR: %w", err)
+	}
+	for _, domain := range ir.Domains {
+		for _, c := range domain.Constraints {
+			constraint, err := convertConstraint(reg, c)
+			if err != nil {
+				return fmt.Errorf("domain %s, constraint %s: %w", domain.Name, c.Name, err)
+			}
+			reg.AddConstraint(constraint)
+		}
+	}
+	return nil
+}
+
+func convertConstraint(reg *me.Registry, ir ConstraintIR) (*me.Constraint, error) {
+	inputs := make([]*me.Definition, 0, len(ir.AppliesTo))
+	for _, id := range ir.AppliesTo {
+		def, ok := reg.Get(id)
+		if !ok {
+			return nil, fmt.Errorf("unknown ME %s", id)
+		}
+		inputs = append(inputs, def)
+	}
+	// This also rejects a name the compiler could not resolve.
+	if err := checkRule(ir.InvariantBytecode, ir.AppliesTo); err != nil {
+		return nil, err
+	}
+	message := ir.Name
+	if ir.ViolationMessage != nil {
+		message = *ir.ViolationMessage
+	}
+	holds := func(values map[string]me.Value) (bool, error) {
+		deps := make(map[string]me.Value, len(inputs))
+		for _, def := range inputs {
+			v, ok := values[def.ID]
+			if !ok {
+				return false, fmt.Errorf("no value for %s", def.ID)
+			}
+			if def.Domain == me.DomainEnum {
+				v = me.IntVal(int64(slices.Index(def.EnumValues, v.Str)))
+			}
+			deps[def.ID] = v
+		}
+		result, err := run(ir.InvariantBytecode, deps)
+		return result != 0, err
+	}
+	return &me.Constraint{Name: ir.Name, Message: message, Holds: holds}, nil
 }
 
 // Definitions parses ME-IR JSON into definitions, in the order they appear.
