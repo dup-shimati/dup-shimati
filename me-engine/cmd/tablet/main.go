@@ -69,6 +69,9 @@ func main() {
 	if pass := []byte(os.Getenv("TABLET_PASSPHRASE")); len(pass) > 0 {
 		_ = os.Unsetenv("TABLET_PASSPHRASE")
 		if _, err := os.Stat(cfg.Holder.KeyFile); os.IsNotExist(err) {
+			if cmd == "verify" {
+				fatal("verify: nothing to check, no holder key at %s", cfg.Holder.KeyFile)
+			}
 			fmt.Fprintf(os.Stderr, "creating holder key %s, keep this passphrase\n", cfg.Holder.KeyFile)
 		}
 		srv, err = server.NewPersistentTabletServer(reg, cfg.Storage.WALDir, cfg.Holder.KeyFile, pass, kdfParams(cfg))
@@ -150,8 +153,9 @@ func main() {
 		printResult("GISHNUMUNAB (Rollback)", r)
 
 	case "verify":
-		r := disp.Execute(operations.Request{Op: operations.OpLugalabdubur})
-		printResult("LUGALABDUBUR (Verify)", r)
+		if err := verifyCommand(os.Stdout, srv); err != nil {
+			fatal("verify: %v", err)
+		}
 
 	case "export":
 		r := disp.Execute(operations.Request{Op: operations.OpPagalguenna})

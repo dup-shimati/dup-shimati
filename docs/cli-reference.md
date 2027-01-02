@@ -304,24 +304,22 @@ $ tablet rollback
 
 ### verify
 
-Verify the integrity of the decree hash chain.
-
-**Syntax:** `tablet verify`
-
-**Operation:** LUGALABDUBUR (op 33) -Chain integrity audit
-
-**Description:** Walks the entire decree chain and verifies:
-- INV-1: Each decree's parent_hash matches the hash of the previous decree
-- INV-2: Sequence numbers are monotonically increasing
-- INV-3: All signatures are valid
-- INV-7: Crystal consistency (if Crystals exist)
-
-**Example:**
+Check the decree log.
 
 ```bash
-$ tablet verify
-[OK] LUGALABDUBUR (Verify)
+$ TABLET_PASSPHRASE='...' tablet verify
+log verified: 12 decrees, hashes, order and signatures intact
 ```
+
+Opening the log checks every decree's hash, its link to the one before, its
+sequence number and the holder's signature. A damaged or altered log does not
+open, and the command exits with an error. A half-written last record from a
+crash is moved aside first.
+
+Nothing records how long the log should be, so removing whole decrees from the
+end goes unnoticed. Compare the count with the one you last saw.
+
+Without `TABLET_PASSPHRASE` nothing is checked and the command fails.
 
 ---
 
