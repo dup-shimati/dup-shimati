@@ -4,6 +4,7 @@ target/
 
 # Go
 me-engine/me-engine
+me-engine/tablet
 viewport/tui/tablet
 
 # Kotlin

@@ -10,6 +10,8 @@ Complete command reference for the `tablet` command-line interface.
 tablet <command> [arguments...]
 ```
 
+`make all` builds it as `me-engine/tablet`.
+
 The `tablet` CLI is the non-interactive interface to the Tablet. Most commands
 map to one of the 50 Named Operations (Names of Marduk).
 

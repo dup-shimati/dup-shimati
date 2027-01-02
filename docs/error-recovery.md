@@ -166,6 +166,9 @@ A tablet is two things: the log directory (`[storage] wal_dir`, by default
 Stop every Tablet process first. A copy taken during a write can end in a
 half-written record.
 
+Run these from the directory that holds `data/`. `make all` builds `tablet` into
+`me-engine/`.
+
 Back up. Use a new folder each time, because `cp` into an existing one nests
 the log inside it:
 

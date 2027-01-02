@@ -54,6 +54,15 @@ make test
 make bench
 ```
 
+`make all` builds the command line tool as `me-engine/tablet`. The other guides
+call it `tablet`. It reads `tablet.toml` and `data/` from the current
+directory, so run it from `me-engine/`:
+
+```bash
+cd me-engine
+export PATH="$PWD:$PATH"
+```
+
 ### Build order matters
 
 Rust **must** build before Go. The Go ME engine links against `libnammu` and
@@ -77,7 +86,7 @@ make rust-doc      # Generate Rust API documentation
 The `tablet` CLI is the simplest way to interact with the system:
 
 ```bash
-cd me-engine
+# in me-engine
 go run ./cmd/tablet/ info
 ```
 
