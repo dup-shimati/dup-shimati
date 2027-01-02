@@ -300,7 +300,7 @@ domain physics {
       if !molecular_chemistry || !stellar_formation || temporal_dimensions < 1 {
         self = 0.0
       } else {
-        // Geometric mean of component scores, penalized by thermo cost
+        // Product of the component scores, penalized by thermo cost
         let base = (dna_stability * synaptic_efficiency)
         if thermodynamic_cost > 0.0 {
           self = base / thermodynamic_cost

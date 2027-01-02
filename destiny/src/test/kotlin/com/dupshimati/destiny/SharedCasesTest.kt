@@ -12,12 +12,11 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.test.assertEquals
 
-// cases.json is shared with the Go tests. The two score viable universes
-// differently, so this checks only whether anything can live.
+// cases.json is shared with the Go tests.
 class SharedCasesTest {
 
     @Test
-    fun `agrees with the rule file on what is viable`() {
+    fun `scores the shared cases as the rule file does`() {
         val cases = Json.parseToJsonElement(File("../emesh/stdlib/cases.json").readText()).jsonArray
         for (case in cases.map { it.jsonObject }) {
             var config = ResolvedConfiguration.standard()
@@ -38,8 +37,9 @@ class SharedCasesTest {
                 }
             }
             assertEquals(
-                case.getValue("viability").jsonPrimitive.double > 0,
-                DestinyProcessor.compute(config).overallViability > 0,
+                case.getValue("viability").jsonPrimitive.double,
+                DestinyProcessor.compute(config).overallViability,
+                1e-4,
                 case.getValue("name").jsonPrimitive.content,
             )
         }

@@ -5,7 +5,6 @@ import com.dupshimati.destiny.model.ResolvedConfiguration
 import com.dupshimati.destiny.model.TaggedValue
 import kotlin.math.exp
 import kotlin.math.max
-import kotlin.math.sqrt
 
 /**
  * Tier 3: Scaling law estimates with explicit uncertainty.
@@ -83,7 +82,7 @@ object ScalingEstimates {
      * Combines DNA stability, synaptic efficiency, molecular chemistry
      * viability, and thermodynamic cost into a single [0, 1] score.
      *
-     * The score is the geometric mean of components, penalized by
+     * The score is the product of the components, penalized by
      * thermodynamic cost (higher cost = less viable).
      */
     fun biologicalViability(
@@ -97,16 +96,12 @@ object ScalingEstimates {
             return TaggedValue(0.0, Fidelity.SCALING)
         }
 
-        // Geometric mean of biological sub-scores.
-        val bioMean = if (dnaScore > 0 && synapticScore > 0) {
-            sqrt(dnaScore * synapticScore)
-        } else {
-            0.0
-        }
+        // Product of the biological sub-scores, as physics.me defines it.
+        val base = dnaScore * synapticScore
 
         // Penalize by thermodynamic cost.
         val score = if (thermoCost > 0) {
-            (bioMean / thermoCost).coerceIn(0.0, 1.0)
+            (base / thermoCost).coerceIn(0.0, 1.0)
         } else {
             0.0
         }

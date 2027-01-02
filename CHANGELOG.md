@@ -4,6 +4,7 @@
 
 - The CLI and TUI list the rules in `physics.me` that a configuration breaks. The change itself still goes through.
 - `SetMe` and `ReadState` return the same list in a new `warnings` field.
+- The Kotlin processor scores viability as the engine does, so the standard universe reads 0.807 instead of 0.899.
 
 ## 0.1.1 - 2027-01-02
 
