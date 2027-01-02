@@ -114,8 +114,9 @@ $ tablet set compact_topology calabi_yau_3
 [WARN] m_theory_topology: Topology incompatible with compact dimension count
 ```
 
-A change that breaks a physics rule is still saved. Every later command lists
-the broken rules until the values agree again. Here, `tablet set
+A change that breaks a physics rule is still saved. Commands such as `set`,
+`get`, `status` and `destiny` then list the broken rules until the values agree
+again; `compare` lists those of the alternate values. Here, `tablet set
 compact_dimensions 6` clears the warning.
 
 **Errors:**
