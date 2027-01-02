@@ -17,6 +17,7 @@ First pre-release. Build it from source with `make all` on Linux or macOS.
 - `tablet claim` and the gate level do not persist between commands.
 - `tablet verify` cannot tell that someone removed records from the end of the log. Note the decree count with each backup.
 - Snapshots, rollback and export are not built. `tablet hash` prints no hash yet.
+- The gRPC server implements `SetMe`, `ReadState` and `HealthCheck`. Every other method answers `Unimplemented`. It needs `--headless` and `[grpc] listen_addr`.
 - The me-lam score does not change, because no exploration runs.
 - The terminal UI keeps its changes in memory.
 - The built programs load the Rust libraries from the build directory, so they do not run after you move them to another machine.
