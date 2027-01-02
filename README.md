@@ -114,7 +114,7 @@ docs/               Getting started, CLI and TUI references, tutorials
 
 ## License
 
-Multi-license. Each directory carries its own LICENSE file:
+Multi-license. The root [LICENSE](LICENSE) holds the BSL terms for `rust-workspace/`. The directories under their own license carry a LICENSE file:
 
 | Directory | License | Copyright | Converts to |
 |---|---|---|---|
@@ -125,6 +125,7 @@ Multi-license. Each directory carries its own LICENSE file:
 | `emesh/` | MIT | Petro Zverkov | |
 | `viewport/` | MIT | Petro Zverkov | |
 | `proto/` | MIT | Petro Zverkov | |
+| everything else | MIT | Petro Zverkov | |
 
 Non-commercial research and academic use of BSL-licensed components is permitted without restriction.
 For commercial licensing inquiries, contact pzverkov@protonmail.com.

@@ -74,3 +74,8 @@ Per-component licensing (subdirectories with their own LICENSE override this):
 - emesh/                 MIT         (Petro Zverkov)
 - viewport/              MIT         (Petro Zverkov)
 - proto/                 MIT         (Petro Zverkov)
+
+Every other file outside rust-workspace/, such as docs/, config/, .github/,
+the Makefile and README.md, is MIT, Copyright (c) 2026 Petro Zverkov, under
+the terms in me-engine/LICENSE. DCO, CODE_OF_CONDUCT.md and this license text
+keep the terms of their authors.
