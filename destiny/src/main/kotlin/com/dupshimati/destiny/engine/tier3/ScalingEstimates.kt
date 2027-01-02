@@ -33,6 +33,10 @@ object ScalingEstimates {
      * Scaling: exponential decay from d=3 baseline.
      */
     fun dnaStability(config: ResolvedConfiguration): TaggedValue<Double> {
+        if (config.temporalDimensions < 1) {
+            // No time, no life.
+            return TaggedValue(0.0, Fidelity.SCALING)
+        }
         if (config.spatialDimensions < 3) {
             // < 3D: insufficient for double helix geometry.
             return TaggedValue(0.0, Fidelity.SCALING)
@@ -64,7 +68,7 @@ object ScalingEstimates {
      * for d >= 3 (Polya's recurrence theorem).
      */
     fun synapticEfficiency(config: ResolvedConfiguration): TaggedValue<Double> {
-        if (config.spatialDimensions != 3) {
+        if (config.spatialDimensions != 3 || config.temporalDimensions < 1) {
             return TaggedValue(0.0, Fidelity.SCALING)
         }
         // d = 3: baseline, modulated by temporal dimension count.
