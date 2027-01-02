@@ -118,7 +118,7 @@ $ tablet set compact_topology calabi_yau_3
 | `unknown ME: xyz` | ME ID not in registry | Check spelling |
 | `cannot set computed ME: xyz` | Attempted to set a computed ME | Computed ME derive from dependencies; set the upstream ME instead |
 | `ME spatial_dimensions: value 30 outside range [1, 26]` | Value out of declared bounds | Use a value in the range |
-| `ME spatial_dimensions: expected integer, got 1` | Type mismatch (the number is an internal type code) | Use the correct type (e.g., `3` not `3.0` for integers) |
+| `ME spatial_dimensions: expected integer, got float` | Type mismatch | Use the correct type (e.g., `3` not `3.0` for integers) |
 
 With `TABLET_PASSPHRASE` set, these print as `FATAL: set <me_id>: ...` and exit
 with status 1. Without it, they print as `[FAIL] ASARU (Set): ...`, the
